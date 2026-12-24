@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { track } from "@vercel/analytics";
 
 const MAX_PHOTOS = 5;
 const DEFAULT_MESSAGE =
@@ -101,6 +102,7 @@ export default function CreateForm() {
       } catch {
         /* armazenamento cheio ou bloqueado: só não dá pra editar depois */
       }
+      track("cartao_criado", { fotos: photos.length });
       router.push(`/c/${data.id}?criado=1`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao criar o cartão.");

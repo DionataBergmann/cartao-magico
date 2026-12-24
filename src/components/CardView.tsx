@@ -6,6 +6,7 @@ import Snow from "./Snow";
 import PhotoTree from "./PhotoTree";
 import { JingleBells } from "@/lib/music";
 import { renderKeepsake } from "@/lib/keepsake";
+import { track } from "@vercel/analytics";
 
 type Props = {
   from: string;
@@ -51,6 +52,7 @@ export default function CardView({ from, to, message, photos, created }: Props) 
 
   function openCard() {
     setOpen(true);
+    track(created ? "cartao_preview" : "cartao_aberto");
     try {
       music.current ??= new JingleBells();
       music.current.start();
@@ -115,6 +117,7 @@ export default function CardView({ from, to, message, photos, created }: Props) 
 
   async function saveKeepsake() {
     if (sharing.current) return;
+    track("lembranca");
     sharing.current = true;
     setSaving(true);
     try {
@@ -215,7 +218,7 @@ export default function CardView({ from, to, message, photos, created }: Props) 
         {!created && (
           <Reveal className="animate-rise mt-14 text-center">
             <p className="text-cream/80">Gostou? Faça um pra sua família também 💛</p>
-            <Link href="/?ref=cartao" className="btn-gold mt-4 inline-block rounded-full px-8 py-4 text-lg font-extrabold shadow-xl">
+            <Link href="/?ref=cartao" onClick={() => track("faca_o_seu")} className="btn-gold mt-4 inline-block rounded-full px-8 py-4 text-lg font-extrabold shadow-xl">
               Criar meu cartão grátis
             </Link>
             <p className="mt-6 text-xs text-cream/40">cartaomagico.shop</p>
@@ -229,6 +232,7 @@ export default function CardView({ from, to, message, photos, created }: Props) 
             <p className="mb-3 text-center text-sm font-bold text-gold">✨ Seu cartão está pronto! Mande pra família:</p>
             <a
               href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+              onClick={() => track("enviar_whatsapp")}
               target="_blank"
               rel="noopener noreferrer"
               className="block w-full rounded-2xl bg-[#25D366] px-5 py-3.5 text-center text-lg font-extrabold text-white shadow-lg"
