@@ -1,0 +1,212 @@
+import { LIGHTS, LIGHT_COLORS, TREE_PATHS, layoutFor } from "./tree";
+
+type Input = { from: string; to?: string; message: string; photos: string[] };
+
+const W = 1080;
+const H = 1920;
+
+function cssFont(variable: string, fallback: string): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
+  return value || fallback;
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const lines: string[] = [];
+  for (const paragraph of text.split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else line = test;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+/** Gera a imagem de lembrança (formato story 1080x1920) com a árvore, as fotos e a mensagem. */
+export async function renderKeepsake({ from, to, message, photos }: Input): Promise<Blob> {
+  await document.fonts.ready;
+  const sans = cssFont("--font-nunito", "sans-serif");
+  const script = cssFont("--font-script-face", "cursive");
+  const images = await Promise.all(photos.slice(0, 5).map(loadImage));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d")!;
+
+  // fundo
+  const bg = ctx.createRadialGradient(W / 2, 0, 50, W / 2, H * 0.3, H);
+  bg.addColorStop(0, "#9b1525");
+  bg.addColorStop(0.45, "#4d0811");
+  bg.addColorStop(1, "#1d0306");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // neve
+  const rand = (n: number) => {
+    const x = Math.sin(n * 12.9898) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  for (let i = 0; i < 160; i++) {
+    ctx.beginPath();
+    ctx.fillStyle = `rgba(255,255,255,${0.35 + rand(i + 300) * 0.55})`;
+    ctx.arc(rand(i + 1) * W, rand(i + 101) * H, 2 + rand(i + 201) * 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+
+  // título
+  ctx.shadowColor = "rgba(243,201,105,0.55)";
+  ctx.shadowBlur = 30;
+  ctx.fillStyle = "#f3c969";
+  ctx.font = `160px ${script}`;
+  ctx.fillText("Feliz Natal", W / 2, 230);
+  ctx.shadowBlur = 0;
+  let top = 270;
+  if (to) {
+    ctx.fillStyle = "#fff8ec";
+    ctx.font = `700 46px ${sans}`;
+    ctx.fillText(to, W / 2, 315);
+    top = 340;
+  }
+
+  // árvore
+  const treeW = 780;
+  const s = treeW / 300;
+  const tx = (W - treeW) / 2;
+  const ty = top;
+  ctx.save();
+  ctx.translate(tx, ty);
+  ctx.scale(s, s);
+  ctx.shadowColor = "rgba(0,0,0,0.45)";
+  ctx.shadowBlur = 20;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = "#6b3a1e";
+  ctx.fillRect(132, 322, 36, 42);
+  ctx.fillStyle = "#8e1220";
+  ctx.beginPath();
+  ctx.roundRect(108, 356, 84, 16, 6);
+  ctx.fill();
+  const pine = ctx.createLinearGradient(0, 0, 300, 380);
+  pine.addColorStop(0, "#1f7a4c");
+  pine.addColorStop(1, "#0b3d26");
+  ctx.fillStyle = pine;
+  for (const d of TREE_PATHS.tiers) ctx.fill(new Path2D(d));
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = "#f3c969";
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.setLineDash([1, 7]);
+  for (const d of TREE_PATHS.garlands) ctx.stroke(new Path2D(d));
+  ctx.setLineDash([]);
+  LIGHTS.forEach(([x, y], i) => {
+    ctx.beginPath();
+    ctx.fillStyle = LIGHT_COLORS[i % LIGHT_COLORS.length];
+    ctx.arc(x, y, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  const glow = ctx.createRadialGradient(150, 22, 0, 150, 22, 30);
+  glow.addColorStop(0, "rgba(255,243,196,0.9)");
+  glow.addColorStop(1, "rgba(243,201,105,0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(150, 22, 30, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#f3c969";
+  ctx.fill(new Path2D(TREE_PATHS.star));
+  ctx.restore();
+
+  // bolinhas com fotos
+  const layout = layoutFor(images.length);
+  const treeH = 380 * s;
+  images.forEach((img, i) => {
+    const spot = layout.spots[i];
+    const d = (layout.size / 100) * treeW;
+    const cx = tx + (spot.x / 100) * treeW;
+    const cy = ty + (spot.y / 100) * treeH;
+    const r = d / 2;
+    // ganchinho
+    ctx.fillStyle = "#d9a53c";
+    ctx.beginPath();
+    ctx.roundRect(cx - d * 0.11, cy - r - d * 0.11, d * 0.22, d * 0.16, 6);
+    ctx.fill();
+    // sombra + foto recortada
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.5)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = "#f3c969";
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 6, 0, Math.PI * 2);
+    ctx.clip();
+    const scale = Math.max(d / img.width, d / img.height);
+    const w = img.width * scale;
+    const h = img.height * scale;
+    ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.beginPath();
+    ctx.ellipse(cx - r * 0.38, cy - r * 0.45, r * 0.3, r * 0.14, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // mensagem
+  const boxTop = ty + treeH + 30;
+  const boxBottom = H - 90;
+  const signature = 96;
+  let size = 46;
+  let lines: string[] = [];
+  for (; size >= 26; size -= 2) {
+    ctx.font = `600 ${size}px ${sans}`;
+    lines = wrap(ctx, message, 900);
+    if (lines.length * size * 1.35 + signature + 60 <= boxBottom - boxTop) break;
+  }
+  const lineH = size * 1.35;
+  const blockH = (message ? lines.length * lineH : 0) + signature + 50;
+  let y = boxTop + (boxBottom - boxTop - blockH) / 2 + size;
+  ctx.fillStyle = "#fff8ec";
+  if (message) {
+    for (const line of lines) {
+      ctx.fillText(line, W / 2, y);
+      y += lineH;
+    }
+  }
+  ctx.fillStyle = "rgba(255,248,236,0.65)";
+  ctx.font = `700 28px ${sans}`;
+  ctx.fillText("COM CARINHO,", W / 2, y + 20);
+  ctx.fillStyle = "#f3c969";
+  ctx.shadowColor = "rgba(243,201,105,0.5)";
+  ctx.shadowBlur = 20;
+  ctx.font = `86px ${script}`;
+  ctx.fillText(from, W / 2, y + 110);
+  ctx.shadowBlur = 0;
+
+  // marca
+  ctx.fillStyle = "rgba(255,248,236,0.45)";
+  ctx.font = `600 28px ${sans}`;
+  ctx.fillText("cartaomagico.shop", W / 2, H - 40);
+
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Falha ao gerar imagem"))), "image/png"),
+  );
+}

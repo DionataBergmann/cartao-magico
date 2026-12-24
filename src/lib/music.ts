@@ -31,15 +31,17 @@ export class JingleBells {
   private nextLoopAt = 0;
 
   start() {
+    if (this.timer !== null) return;
     if (!this.ctx) {
       const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new Ctx();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = 0.22;
-      this.master.connect(this.ctx.destination);
     }
+    // Saída nova a cada play: as notas agendadas antes do pause ficam presas na saída antiga
+    // (desconectada) e não tocam por cima.
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.22;
+    this.master.connect(this.ctx.destination);
     void this.ctx.resume();
-    if (this.timer !== null) return;
     this.nextLoopAt = this.ctx.currentTime + 0.15;
     const schedule = () => {
       if (!this.ctx) return;
@@ -55,6 +57,8 @@ export class JingleBells {
   stop() {
     if (this.timer !== null) window.clearInterval(this.timer);
     this.timer = null;
+    this.master?.disconnect();
+    this.master = null;
     void this.ctx?.suspend();
   }
 
@@ -70,6 +74,7 @@ export class JingleBells {
 
   private bell(freq: number, when: number, dur: number, vol: number) {
     const ctx = this.ctx!;
+    if (!this.master) return;
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, when);
     env.gain.exponentialRampToValueAtTime(vol, when + 0.01);

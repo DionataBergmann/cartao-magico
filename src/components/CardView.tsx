@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Snow from "./Snow";
 import PhotoTree from "./PhotoTree";
 import { JingleBells } from "@/lib/music";
+import { renderKeepsake } from "@/lib/keepsake";
 
 type Props = {
   from: string;
@@ -43,6 +44,7 @@ export default function CardView({ from, to, message, photos, created }: Props) 
   const [open, setOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [saving, setSaving] = useState(false);
   const music = useRef<JingleBells | null>(null);
 
   useEffect(() => () => music.current?.stop(), []);
@@ -88,6 +90,32 @@ export default function CardView({ from, to, message, photos, created }: Props) 
       }
     } else {
       void copyLink();
+    }
+  }
+
+  async function saveKeepsake() {
+    setSaving(true);
+    try {
+      const blob = await renderKeepsake({ from, to, message, photos });
+      const file = new File([blob], "cartao-de-natal.png", { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "Cartão de Natal" });
+          return;
+        } catch (err) {
+          if ((err as Error).name === "AbortError") return;
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cartao-de-natal.png";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch {
+      alert("Não conseguimos gerar a imagem agora. Tente de novo.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -148,6 +176,16 @@ export default function CardView({ from, to, message, photos, created }: Props) 
             {message && <p className="whitespace-pre-line text-lg leading-relaxed">{message}</p>}
             <p className="mt-6 text-sm uppercase tracking-[0.2em] text-cream/60">Com carinho,</p>
             <p className="font-script text-glow mt-1 text-5xl leading-tight text-gold">{from}</p>
+          </div>
+          <div className="mt-5 text-center">
+            <button
+              onClick={saveKeepsake}
+              disabled={saving}
+              className="rounded-full border border-gold/50 bg-white/10 px-6 py-3 font-bold text-gold disabled:opacity-60"
+            >
+              {saving ? "Gerando imagem… ✨" : "📸 Guardar de lembrança"}
+            </button>
+            <p className="mt-2 text-xs text-cream/50">Salva uma imagem com a árvore, as fotos e a mensagem</p>
           </div>
         </Reveal>
 

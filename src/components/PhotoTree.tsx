@@ -1,28 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-type Spot = { x: number; y: number };
-
-// Posição (em % da árvore) de cada bolinha com foto, conforme a quantidade de fotos.
-const LAYOUTS: Record<number, { size: number; spots: Spot[] }> = {
-  1: { size: 34, spots: [{ x: 50, y: 56 }] },
-  2: { size: 27, spots: [{ x: 38, y: 48 }, { x: 62, y: 68 }] },
-  3: { size: 25, spots: [{ x: 50, y: 29 }, { x: 35, y: 56 }, { x: 65, y: 66 }] },
-  4: { size: 23, spots: [{ x: 50, y: 27 }, { x: 35, y: 50 }, { x: 65, y: 52 }, { x: 50, y: 75 }] },
-  5: { size: 22, spots: [{ x: 50, y: 25 }, { x: 36, y: 48 }, { x: 64, y: 49 }, { x: 31, y: 72 }, { x: 69, y: 73 }] },
-};
-
-// Luzinhas da árvore (coordenadas do SVG 300x380)
-const LIGHTS = [
-  [118, 80], [178, 95], [140, 118], [96, 160], [205, 150], [160, 185], [70, 210], [230, 205],
-  [120, 230], [190, 250], [60, 285], [245, 280], [150, 300], [100, 315], [210, 318], [170, 140],
-];
-const LIGHT_COLORS = ["#ffd56b", "#ff6b6b", "#7fd3ff", "#b6ff8a", "#ffffff"];
+import { LIGHTS, LIGHT_COLORS, TREE_PATHS, layoutFor } from "@/lib/tree";
 
 export default function PhotoTree({ photos, from }: { photos: string[]; from: string }) {
   const [open, setOpen] = useState<number | null>(null);
-  const layout = LAYOUTS[Math.min(Math.max(photos.length, 1), 5)];
+  const layout = layoutFor(photos.length);
 
   useEffect(() => {
     if (open === null) return;
@@ -53,14 +36,14 @@ export default function PhotoTree({ photos, from }: { photos: string[]; from: st
           <rect x="132" y="322" width="36" height="42" rx="5" fill="#6b3a1e" />
           <rect x="108" y="356" width="84" height="16" rx="6" fill="#8e1220" />
           {/* galhos */}
-          <path d="M150 140 L22 326 Q150 342 278 326 Z" fill="url(#pine)" />
-          <path d="M150 74 L44 216 Q150 232 256 216 Z" fill="url(#pine)" />
-          <path d="M150 26 L80 134 Q150 148 220 134 Z" fill="url(#pine)" />
+          {TREE_PATHS.tiers.map((d) => (
+            <path key={d} d={d} fill="url(#pine)" />
+          ))}
           {/* festão dourado */}
           <g fill="none" stroke="#f3c969" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 7" opacity="0.9">
-            <path d="M98 110 Q150 132 204 104" />
-            <path d="M66 190 Q150 222 236 182" />
-            <path d="M44 290 Q150 326 258 280" />
+            {TREE_PATHS.garlands.map((d) => (
+              <path key={d} d={d} />
+            ))}
           </g>
           {/* luzinhas */}
           {LIGHTS.map(([x, y], i) => (
@@ -77,7 +60,7 @@ export default function PhotoTree({ photos, from }: { photos: string[]; from: st
           {/* estrela */}
           <circle cx="150" cy="22" r="30" fill="url(#starGlow)" className="animate-twinkle" />
           <path
-            d="M150 2 L156 17 L172 18 L159 28 L164 44 L150 35 L136 44 L141 28 L128 18 L144 17 Z"
+            d={TREE_PATHS.star}
             fill="#f3c969"
             stroke="#fff3c4"
             strokeWidth="1.5"
@@ -121,10 +104,17 @@ export default function PhotoTree({ photos, from }: { photos: string[]; from: st
           <figure className="polaroid animate-rise w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={photos[open]} alt={`Foto ${open + 1} de ${from}`} className="max-h-[65dvh] w-full rounded-sm object-contain" />
-            <figcaption className="font-script mt-2 text-center text-3xl text-[#5c0a12]">{from}</figcaption>
           </figure>
+          <a
+            href={photos[open]}
+            download={`foto-natal-${open + 1}.jpg`}
+            onClick={(e) => e.stopPropagation()}
+            className="mt-4 rounded-full bg-white/15 px-5 py-2.5 text-sm font-bold"
+          >
+            ⬇️ Baixar foto
+          </a>
           {photos.length > 1 && (
-            <div className="mt-5 flex items-center gap-6" onClick={(e) => e.stopPropagation()}>
+            <div className="mt-4 flex items-center gap-6" onClick={(e) => e.stopPropagation()}>
               <button onClick={() => setOpen((open - 1 + photos.length) % photos.length)} className="grid h-12 w-12 place-items-center rounded-full bg-white/15 text-2xl" aria-label="Foto anterior">
                 ‹
               </button>
