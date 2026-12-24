@@ -2,7 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // Fontes lidas pela imagem de prévia do link (opengraph-image)
-  outputFileTracingIncludes: { "/c/[id]/opengraph-image": ["./src/fonts/*.woff"] },
+  outputFileTracingIncludes: {
+    "/c/[id]/opengraph-image": ["./src/fonts/*.woff"],
+    "/opengraph-image": ["./src/fonts/*.woff", "./src/app/icon.png"],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

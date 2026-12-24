@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Snow from "./Snow";
+import PhotoTree from "./PhotoTree";
 import { JingleBells } from "@/lib/music";
 
 type Props = {
@@ -113,8 +114,6 @@ export default function CardView({ from, to, message, photos, created }: Props) 
     );
   }
 
-  const rotations = ["-3deg", "2.5deg", "-1.5deg", "3deg", "-2.5deg"];
-
   return (
     <>
       <Snow density={1.1} />
@@ -140,18 +139,11 @@ export default function CardView({ from, to, message, photos, created }: Props) 
           )}
         </header>
 
-        <section className="mt-10 flex flex-col items-center gap-10">
-          {photos.map((src, i) => (
-            <Reveal key={src} className="animate-drop w-full" delay={i === 0 ? 0.7 : 0.1}>
-              <figure className="polaroid mx-auto w-[88%]" style={{ transform: `rotate(${rotations[i % rotations.length]})` }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt={`Foto ${i + 1} de ${from}`} className="aspect-[4/5] w-full rounded-sm object-cover" loading={i < 2 ? "eager" : "lazy"} />
-              </figure>
-            </Reveal>
-          ))}
+        <section className="mt-8">
+          <PhotoTree photos={photos} from={from} />
         </section>
 
-        <Reveal className="animate-rise mt-12">
+        <Reveal className="animate-rise mt-10">
           <div className="rounded-3xl border border-gold/25 bg-black/25 px-6 py-7 text-center shadow-2xl backdrop-blur-sm">
             {message && <p className="whitespace-pre-line text-lg leading-relaxed">{message}</p>}
             <p className="mt-6 text-sm uppercase tracking-[0.2em] text-cream/60">Com carinho,</p>
