@@ -1,5 +1,5 @@
 import "server-only";
-import { put, head, list, del } from "@vercel/blob";
+import { put, get, list, del } from "@vercel/blob";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -16,7 +16,10 @@ export type Card = {
 /** Dias que o cartão e as fotos ficam guardados. */
 export const RETENTION_DAYS = 30;
 
-const useBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+// Na Vercel, o Blob conectado ao projeto define BLOB_READ_WRITE_TOKEN (ou BLOB_STORE_ID com OIDC).
+// O store é privado: nada fica acessível por URL pública, tudo passa por /api/foto.
+const useBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+const ACCESS = "private" as const;
 const LOCAL_DIR = path.join(process.cwd(), ".data", "cards");
 
 /** ID aleatório e difícil de adivinhar (12 caracteres url-safe). */
@@ -35,29 +38,24 @@ export async function savePhoto(
   contentType: string,
 ): Promise<string> {
   const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
+  const file = `foto-${index}.${ext}`;
   if (useBlob) {
-    const blob = await put(`cards/${id}/foto-${index}.${ext}`, data, {
-      access: "public",
-      contentType,
-      addRandomSuffix: true,
-      cacheControlMaxAge: 60 * 60 * 24 * 30,
-    });
-    return blob.url;
+    await put(`cards/${id}/${file}`, data, { access: ACCESS, contentType, addRandomSuffix: false });
+  } else {
+    const dir = path.join(LOCAL_DIR, id);
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, file), data);
   }
-  const dir = path.join(LOCAL_DIR, id);
-  await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, `foto-${index}.${ext}`), data);
-  return `/api/local-photo/${id}/foto-${index}.${ext}`;
+  return `/api/foto/${id}/${file}`;
 }
 
 export async function saveCard(card: Card): Promise<void> {
   const json = JSON.stringify(card);
   if (useBlob) {
     await put(`cards/${card.id}/card.json`, json, {
-      access: "public",
+      access: ACCESS,
       contentType: "application/json",
       addRandomSuffix: false,
-      cacheControlMaxAge: 60,
     });
     return;
   }
@@ -71,10 +69,9 @@ export async function getCard(id: string): Promise<Card | null> {
   try {
     let card: Card;
     if (useBlob) {
-      const meta = await head(`cards/${id}/card.json`);
-      const res = await fetch(meta.url, { cache: "no-store" });
-      if (!res.ok) return null;
-      card = (await res.json()) as Card;
+      const res = await get(`cards/${id}/card.json`, { access: ACCESS });
+      if (!res || res.statusCode !== 200) return null;
+      card = JSON.parse(await new Response(res.stream).text()) as Card;
     } else {
       const raw = await fs.readFile(path.join(LOCAL_DIR, id, "card.json"), "utf8");
       card = JSON.parse(raw) as Card;
@@ -86,10 +83,20 @@ export async function getCard(id: string): Promise<Card | null> {
   }
 }
 
-export async function readLocalPhoto(id: string, file: string): Promise<Buffer | null> {
-  if (useBlob || !isValidId(id) || !/^foto-\d\.(jpg|png|webp)$/.test(file)) return null;
+export async function readPhoto(
+  id: string,
+  file: string,
+): Promise<{ body: ReadableStream<Uint8Array>; type: string } | null> {
+  if (!isValidId(id) || !/^foto-\d\.(jpg|png|webp)$/.test(file)) return null;
+  const type = file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : "image/jpeg";
   try {
-    return await fs.readFile(path.join(LOCAL_DIR, id, file));
+    if (useBlob) {
+      const res = await get(`cards/${id}/${file}`, { access: ACCESS });
+      if (!res || res.statusCode !== 200) return null;
+      return { body: res.stream, type };
+    }
+    const bytes = new Uint8Array(await fs.readFile(path.join(LOCAL_DIR, id, file)));
+    return { body: new Blob([bytes]).stream(), type };
   } catch {
     return null;
   }

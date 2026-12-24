@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { getCard } from "@/lib/storage";
+import { getCard, readPhoto } from "@/lib/storage";
 
 export const alt = "Cartão de Natal";
 export const size = { width: 1200, height: 630 };
@@ -11,7 +11,16 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const { id } = await params;
   const card = await getCard(id);
   const from = card?.from ?? "Cartão Mágico";
-  const photo = card?.photos[0]?.startsWith("https://") ? card.photos[0] : null;
+  // primeira foto embutida direto na imagem (lida do storage, sem depender de URL pública)
+  let photo: string | null = null;
+  const first = card?.photos[0]?.split("/").pop();
+  if (card && first) {
+    const p = await readPhoto(card.id, first).catch(() => null);
+    if (p) {
+      const bytes = Buffer.from(await new Response(p.body).arrayBuffer());
+      photo = `data:${p.type};base64,${bytes.toString("base64")}`;
+    }
+  }
 
   const [nunito, script] = await Promise.all([
     readFile(join(process.cwd(), "src/fonts/nunito-latin-800-normal.woff")),

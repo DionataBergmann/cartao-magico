@@ -16,12 +16,12 @@ npm install
 npm run dev
 ```
 
-Sem `BLOB_READ_WRITE_TOKEN`, as fotos ficam na pasta `.data/` (só pra desenvolvimento).
+Sem Blob configurado, as fotos ficam na pasta `.data/` (só pra desenvolvimento).
 
 ## Deploy na Vercel
 
 1. Importe o repositório na Vercel.
-2. Em **Storage**, crie um **Blob** e conecte ao projeto (cria `BLOB_READ_WRITE_TOKEN`).
+2. Em **Storage**, crie um **Blob** (privado) e conecte ao projeto. As fotos são servidas por `/api/foto`.
 3. Variáveis de ambiente:
    - `NEXT_PUBLIC_SITE_URL` = `https://cartaomagico.shop`
    - `CRON_SECRET` = qualquer texto longo e aleatório
