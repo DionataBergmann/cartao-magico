@@ -23,6 +23,7 @@ const MELODY: Note[] = [...A, ...END1, ...A, ...END2, [null, 2]];
 const BASS = ["C3", "C3", "C3", "C3", "F3", "C3", "G3", "G3", "C3", "C3", "C3", "C3", "F3", "C3", "G3", "C3"];
 
 const BEAT = 0.3; // segundos por tempo
+const VOLUME = 0.22;
 
 export class JingleBells {
   private ctx: AudioContext | null = null;
@@ -30,22 +31,21 @@ export class JingleBells {
   private timer: number | null = null;
   private nextLoopAt = 0;
 
+  /** Começa a tocar (só uma vez). Chamadas repetidas apenas tiram do mudo. */
   start() {
-    if (this.timer !== null) return;
     if (!this.ctx) {
       const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new Ctx();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = VOLUME;
+      this.master.connect(this.ctx.destination);
     }
-    // Saída nova a cada play: as notas agendadas antes do pause ficam presas na saída antiga
-    // (desconectada) e não tocam por cima.
-    this.master = this.ctx.createGain();
-    this.master.gain.value = 0.22;
-    this.master.connect(this.ctx.destination);
     void this.ctx.resume();
+    this.setMuted(false);
+    if (this.timer !== null) return; // já existe um único agendador rodando
     this.nextLoopAt = this.ctx.currentTime + 0.15;
     const schedule = () => {
       if (!this.ctx) return;
-      // agenda o próximo loop um pouco antes de acabar o atual
       while (this.nextLoopAt < this.ctx.currentTime + 2) {
         this.nextLoopAt = this.scheduleLoop(this.nextLoopAt);
       }
@@ -54,12 +54,23 @@ export class JingleBells {
     this.timer = window.setInterval(schedule, 500);
   }
 
+  /** Mudo de verdade: a música segue a mesma, só o volume vai a zero. */
+  setMuted(muted: boolean) {
+    if (!this.ctx || !this.master) return;
+    const g = this.master.gain;
+    const now = this.ctx.currentTime;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(muted ? 0 : VOLUME, now + 0.15);
+  }
+
+  /** Para tudo (ao sair da página). */
   stop() {
     if (this.timer !== null) window.clearInterval(this.timer);
     this.timer = null;
-    this.master?.disconnect();
+    void this.ctx?.close();
+    this.ctx = null;
     this.master = null;
-    void this.ctx?.suspend();
   }
 
   private scheduleLoop(t0: number): number {

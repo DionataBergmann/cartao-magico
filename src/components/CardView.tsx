@@ -62,8 +62,8 @@ export default function CardView({ from, to, message, photos, created }: Props) 
   }
 
   function toggleMusic() {
-    if (!music.current) music.current = new JingleBells();
-    if (playing) music.current.stop();
+    music.current ??= new JingleBells();
+    if (playing) music.current.setMuted(true);
     else music.current.start();
     setPlaying(!playing);
   }

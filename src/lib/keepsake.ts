@@ -1,4 +1,4 @@
-import { LIGHTS, LIGHT_COLORS, TREE_PATHS, layoutFor } from "./tree";
+import { GIFTS, LIGHTS, LIGHT_COLORS, TREE_PATHS, layoutFor } from "./tree";
 
 type Input = { from: string; to?: string; message: string; photos: string[] };
 
@@ -97,16 +97,40 @@ export async function renderKeepsake({ from, to, message, photos }: Input): Prom
   ctx.shadowBlur = 20;
   ctx.shadowOffsetY = 8;
   ctx.fillStyle = "#6b3a1e";
-  ctx.fillRect(132, 322, 36, 42);
-  ctx.fillStyle = "#8e1220";
   ctx.beginPath();
-  ctx.roundRect(108, 356, 84, 16, 6);
+  ctx.roundRect(136, 312, 28, 44, 4);
   ctx.fill();
   const pine = ctx.createLinearGradient(0, 0, 300, 380);
   pine.addColorStop(0, "#1f7a4c");
   pine.addColorStop(1, "#0b3d26");
-  ctx.fillStyle = pine;
-  for (const d of TREE_PATHS.tiers) ctx.fill(new Path2D(d));
+  TREE_PATHS.tiers.forEach((d, i) => {
+    ctx.shadowColor = "rgba(0,0,0,0.35)";
+    ctx.fillStyle = pine;
+    ctx.fill(new Path2D(d));
+    ctx.shadowColor = "transparent";
+    ctx.fillStyle = "rgba(255,255,255,0.07)";
+    ctx.fill(new Path2D(TREE_PATHS.shades[i]));
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = "round";
+    ctx.stroke(new Path2D(TREE_PATHS.snow[i]));
+  });
+  for (const [x, y, w, h, box, ribbon] of GIFTS) {
+    ctx.fillStyle = box;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 3);
+    ctx.fill();
+    ctx.fillStyle = ribbon;
+    ctx.fillRect(x + w / 2 - 3, y, 6, h);
+    ctx.fillRect(x, y + h / 2 - 3, w, 6);
+    ctx.strokeStyle = ribbon;
+    ctx.lineWidth = 3;
+    for (const dx of [-5, 5]) {
+      ctx.beginPath();
+      ctx.arc(x + w / 2 + dx, y - 3, 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
   ctx.shadowColor = "transparent";
   ctx.strokeStyle = "#f3c969";
   ctx.lineWidth = 3;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LIGHTS, LIGHT_COLORS, TREE_PATHS, layoutFor } from "@/lib/tree";
+import { GIFTS, LIGHTS, LIGHT_COLORS, TREE_PATHS, layoutFor } from "@/lib/tree";
 
 export default function PhotoTree({ photos, from }: { photos: string[]; from: string }) {
   const [open, setOpen] = useState<number | null>(null);
@@ -33,11 +33,24 @@ export default function PhotoTree({ photos, from }: { photos: string[]; from: st
             </radialGradient>
           </defs>
           {/* tronco */}
-          <rect x="132" y="322" width="36" height="42" rx="5" fill="#6b3a1e" />
-          <rect x="108" y="356" width="84" height="16" rx="6" fill="#8e1220" />
-          {/* galhos */}
-          {TREE_PATHS.tiers.map((d) => (
-            <path key={d} d={d} fill="url(#pine)" />
+          <rect x="136" y="312" width="28" height="44" rx="4" fill="#6b3a1e" />
+          {/* galhos (de baixo pra cima), com volume e neve na borda */}
+          {TREE_PATHS.tiers.map((d, i) => (
+            <g key={d}>
+              <path d={d} fill="url(#pine)" />
+              <path d={TREE_PATHS.shades[i]} fill="#ffffff" opacity="0.07" />
+              <path d={TREE_PATHS.snow[i]} fill="none" stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" opacity="0.85" />
+            </g>
+          ))}
+          {/* presentes */}
+          {GIFTS.map(([x, y, w, h, box, ribbon]) => (
+            <g key={`${x}-${y}`}>
+              <rect x={x} y={y} width={w} height={h} rx="3" fill={box} />
+              <rect x={x + w / 2 - 3} y={y} width="6" height={h} fill={ribbon} />
+              <rect x={x} y={y + h / 2 - 3} width={w} height="6" fill={ribbon} opacity="0.9" />
+              <circle cx={x + w / 2 - 5} cy={y - 3} r="5" fill="none" stroke={ribbon} strokeWidth="3" />
+              <circle cx={x + w / 2 + 5} cy={y - 3} r="5" fill="none" stroke={ribbon} strokeWidth="3" />
+            </g>
           ))}
           {/* festão dourado */}
           <g fill="none" stroke="#f3c969" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 7" opacity="0.9">
