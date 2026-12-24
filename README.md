@@ -23,6 +23,6 @@ Sem Blob configurado, as fotos ficam na pasta `.data/` (só pra desenvolvimento)
 1. Importe o repositório na Vercel.
 2. Em **Storage**, crie um **Blob** (privado) e conecte ao projeto. As fotos são servidas por `/api/foto`.
 3. Variáveis de ambiente:
-   - `NEXT_PUBLIC_SITE_URL` = `https://cartaomagico.shop`
+   - `NEXT_PUBLIC_SITE_URL` = `https://www.cartaomagico.shop` (opcional, é o padrão)
    - `CRON_SECRET` = qualquer texto longo e aleatório
 4. Em **Domains**, adicione `cartaomagico.shop` e configure o DNS no registrador.

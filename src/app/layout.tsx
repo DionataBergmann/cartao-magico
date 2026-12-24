@@ -15,7 +15,8 @@ const script = localFont({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://cartaomagico.shop";
+// Endereço principal (o sem www redireciona pra ele). Usado nas imagens de prévia dos links.
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.cartaomagico.shop";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
