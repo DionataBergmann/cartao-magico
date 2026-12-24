@@ -16,7 +16,12 @@ const script = localFont({
 });
 
 // Endereço principal (o sem www redireciona pra ele). Usado nas imagens de prévia dos links.
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.cartaomagico.shop";
+// O domínio sem www redireciona (308) pro www, e o WhatsApp nem sempre segue redirecionamento
+// na imagem de prévia, então sempre usamos o www.
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.cartaomagico.shop").replace(
+  "://cartaomagico.shop",
+  "://www.cartaomagico.shop",
+);
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
