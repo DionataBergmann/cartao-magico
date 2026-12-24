@@ -6,9 +6,9 @@ export type Spot = { x: number; y: number };
 /** Posição (em % da árvore) de cada bolinha com foto, conforme a quantidade de fotos. */
 export const LAYOUTS: Record<number, { size: number; spots: Spot[] }> = {
   1: { size: 40, spots: [{ x: 50, y: 56 }] },
-  2: { size: 31, spots: [{ x: 38, y: 46 }, { x: 62, y: 70 }] },
-  3: { size: 28, spots: [{ x: 50, y: 30 }, { x: 34, y: 58 }, { x: 66, y: 69 }] },
-  4: { size: 24, spots: [{ x: 50, y: 27 }, { x: 34, y: 50 }, { x: 66, y: 52 }, { x: 50, y: 76 }] },
+  2: { size: 28, spots: [{ x: 33, y: 58 }, { x: 67, y: 58 }] },
+  3: { size: 26, spots: [{ x: 50, y: 31 }, { x: 33, y: 63 }, { x: 67, y: 63 }] },
+  4: { size: 23, spots: [{ x: 36, y: 40 }, { x: 64, y: 40 }, { x: 32, y: 68 }, { x: 68, y: 68 }] },
   5: { size: 22, spots: [{ x: 50, y: 25 }, { x: 36, y: 48 }, { x: 64, y: 49 }, { x: 31, y: 72 }, { x: 69, y: 73 }] },
 };
 
