@@ -177,7 +177,7 @@ export default function CardView({ from, to, message, photos, created }: Props) 
         {playing ? "🔊" : "🔇"}
       </button>
 
-      <main className={`relative z-10 mx-auto w-full max-w-md px-6 pt-14 ${created ? "pb-44" : "pb-16"}`}>
+      <main className={`relative z-10 mx-auto w-full max-w-md px-6 pt-14 ${created ? "pb-52" : "pb-16"}`}>
         <header className="text-center">
           <p className="animate-rise text-4xl">🎄</p>
           <h1 className="font-script text-glow animate-rise mt-2 text-7xl leading-none text-gold" style={{ animationDelay: "0.2s" }}>
@@ -243,6 +243,9 @@ export default function CardView({ from, to, message, photos, created }: Props) 
                 Outras opções
               </button>
             </div>
+            <Link href="/?editar=1" className="mt-2.5 block text-center text-sm font-semibold text-cream/70 underline underline-offset-4">
+              ✏️ Não gostou? Editar o cartão
+            </Link>
           </div>
         </div>
       )}

@@ -1,13 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const MAX_PHOTOS = 5;
 const DEFAULT_MESSAGE =
   "Que este Natal traga paz, saúde e muita união para todos nós. Obrigado por cada momento juntos neste ano! Feliz Natal e um próspero Ano Novo! ❤️";
 
 type Photo = { id: string; dataUrl: string };
+
+/** Rascunho guardado só neste aparelho, pra quem criou poder voltar e editar. */
+export const DRAFT_KEY = "cartao-magico:rascunho";
+type Draft = { from: string; to: string; message: string; photos: string[] };
 
 async function compress(file: File): Promise<string> {
   const maxSide = 1280;
@@ -39,6 +43,24 @@ export default function CreateForm() {
   const [loadingPhotos, setLoadingPhotos] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+
+  // Voltando de "Editar cartão": preenche com o que a pessoa tinha feito
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("editar")) return;
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw) as Draft;
+      /* eslint-disable react-hooks/set-state-in-effect */
+      setFrom(d.from);
+      setTo(d.to);
+      setMessage(d.message);
+      setPhotos(d.photos.map((dataUrl) => ({ id: crypto.randomUUID(), dataUrl })));
+      /* eslint-enable react-hooks/set-state-in-effect */
+    } catch {
+      /* sem rascunho */
+    }
+  }, []);
 
   async function onFiles(list: FileList | null) {
     if (!list?.length) return;
@@ -73,6 +95,12 @@ export default function CreateForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.id) throw new Error(data.error || "Erro ao criar o cartão.");
+      try {
+        const draft: Draft = { from, to, message, photos: photos.map((p) => p.dataUrl) };
+        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      } catch {
+        /* armazenamento cheio ou bloqueado: só não dá pra editar depois */
+      }
       router.push(`/c/${data.id}?criado=1`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao criar o cartão.");
