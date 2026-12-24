@@ -114,9 +114,17 @@ export default function PhotoTree({ photos, from }: { photos: string[]; from: st
           role="dialog"
           aria-modal="true"
         >
-          <figure className="polaroid animate-rise w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+          <figure
+            className="animate-rise rounded-[6px] bg-[#fffdf8] p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* moldura igual nos 4 lados, abraçando a foto */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photos[open]} alt={`Foto ${open + 1} de ${from}`} className="max-h-[65dvh] w-full rounded-sm object-contain" />
+            <img
+              src={photos[open]}
+              alt={`Foto ${open + 1} de ${from}`}
+              className="block h-auto max-h-[65dvh] w-auto max-w-[calc(100vw-60px)] rounded-[3px] sm:max-w-sm"
+            />
           </figure>
           <a
             href={photos[open]}

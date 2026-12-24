@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Snow from "./Snow";
 import PhotoTree from "./PhotoTree";
 import { JingleBells } from "@/lib/music";
@@ -93,28 +93,51 @@ export default function CardView({ from, to, message, photos, created }: Props) 
     }
   }
 
+  // Gera a imagem de lembrança em segundo plano assim que o cartão abre, pra que o
+  // compartilhar aconteça logo no toque (o iPhone exige isso) e só uma vez.
+  const keepsake = useRef<Promise<File> | null>(null);
+  const sharing = useRef(false);
+  const getKeepsake = useCallback(() => {
+    keepsake.current ??= renderKeepsake({ from, to, message, photos })
+      .then((blob) => new File([blob], "cartao-de-natal.png", { type: "image/png" }))
+      .catch((err) => {
+        keepsake.current = null;
+        throw err;
+      });
+    return keepsake.current;
+  }, [from, to, message, photos]);
+
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => void getKeepsake().catch(() => {}), 2500);
+    return () => clearTimeout(t);
+  }, [open, getKeepsake]);
+
   async function saveKeepsake() {
+    if (sharing.current) return;
+    sharing.current = true;
     setSaving(true);
     try {
-      const blob = await renderKeepsake({ from, to, message, photos });
-      const file = new File([blob], "cartao-de-natal.png", { type: "image/png" });
+      const file = await getKeepsake();
+      // só o arquivo, sem título/texto: assim o WhatsApp recebe uma imagem só
       if (navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: "Cartão de Natal" });
+          await navigator.share({ files: [file] });
           return;
         } catch (err) {
           if ((err as Error).name === "AbortError") return;
         }
       }
-      const url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(file);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "cartao-de-natal.png";
+      a.download = file.name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch {
       alert("Não conseguimos gerar a imagem agora. Tente de novo.");
     } finally {
+      sharing.current = false;
       setSaving(false);
     }
   }
