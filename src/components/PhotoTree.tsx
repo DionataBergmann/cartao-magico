@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { GIFTS, LIGHTS, LIGHT_COLORS, TREE_PATHS, layoutFor } from "@/lib/tree";
 
 export default function PhotoTree({ photos, from }: { photos: string[]; from: string }) {
@@ -107,9 +108,10 @@ export default function PhotoTree({ photos, from }: { photos: string[]; from: st
         👆 Toque nas bolinhas para ver as fotos
       </p>
 
-      {open !== null && (
+      {open !== null &&
+        createPortal(
         <div
-          className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-black/80 px-5 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 px-5 backdrop-blur-sm"
           onClick={() => setOpen(null)}
           role="dialog"
           aria-modal="true"
@@ -150,8 +152,9 @@ export default function PhotoTree({ photos, from }: { photos: string[]; from: st
           <button onClick={() => setOpen(null)} className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white/15 text-xl" aria-label="Fechar">
             ✕
           </button>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }
