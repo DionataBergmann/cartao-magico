@@ -47,8 +47,8 @@ export default async function Image() {
         <img src={`data:image/png;base64,${gift.toString("base64")}`} width={300} height={300} style={{ borderRadius: 48 }} alt="" />
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontFamily: "Great Vibes", fontSize: 130, color: "#f3c969", lineHeight: 1.05, display: "flex" }}>Cartão Mágico</div>
-          <div style={{ fontSize: 40, marginTop: 14, display: "flex" }}>Cartão de Natal com as fotos</div>
-          <div style={{ fontSize: 40, display: "flex" }}>da sua família, grátis</div>
+          <div style={{ fontSize: 40, marginTop: 14, display: "flex" }}>Sua família pendurada</div>
+          <div style={{ fontSize: 40, display: "flex" }}>numa árvore de Natal</div>
         </div>
       </div>
     ),

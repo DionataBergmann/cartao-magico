@@ -9,13 +9,16 @@ export default function Home() {
         <header className="animate-rise mb-8 text-center">
           <p className="mb-3 text-5xl">🎄</p>
           <h1 className="font-script text-glow text-6xl leading-none text-gold sm:text-7xl">Cartão Mágico</h1>
-          <p className="mx-auto mt-5 max-w-md text-lg font-semibold leading-snug">
-            Um cartão de Natal com as fotos da sua família, neve caindo e música, pronto pra mandar no WhatsApp.
+          <p className="mx-auto mt-5 max-w-md text-xl font-bold leading-snug">
+            Pendure as fotos da sua família numa árvore de Natal e mande pra quem você ama.
+          </p>
+          <p className="mx-auto mt-3 max-w-md leading-relaxed text-cream/80">
+            Quem recebe abre o presente, a neve começa a cair, a música toca e cada bolinha da árvore guarda uma lembrança do ano.
           </p>
           <ul className="mt-5 flex flex-wrap justify-center gap-2 text-sm text-cream/80">
             <li className="rounded-full bg-white/10 px-3 py-1">✅ Grátis</li>
-            <li className="rounded-full bg-white/10 px-3 py-1">⏱️ 1 minuto</li>
-            <li className="rounded-full bg-white/10 px-3 py-1">📱 Sem baixar app</li>
+            <li className="rounded-full bg-white/10 px-3 py-1">⏱️ Pronto em 1 minuto</li>
+            <li className="rounded-full bg-white/10 px-3 py-1">💬 Direto no WhatsApp</li>
           </ul>
         </header>
 

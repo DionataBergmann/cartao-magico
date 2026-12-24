@@ -19,12 +19,12 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://cartaomagico.shop";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Cartão Mágico · Cartão de Natal com fotos da família",
+  title: "Cartão Mágico · Sua família numa árvore de Natal",
   description:
-    "Crie um cartão de Natal animado com as fotos da sua família, neve e música, e mande pelo WhatsApp. Grátis e em 1 minuto.",
+    "Pendure as fotos da sua família numa árvore de Natal com neve e música, e mande pelo WhatsApp. Grátis e pronto em 1 minuto.",
   openGraph: {
-    title: "Cartão Mágico 🎄 Cartão de Natal com fotos da família",
-    description: "Coloque as fotos, escreva uma mensagem e mande pelo WhatsApp. Grátis.",
+    title: "Cartão Mágico 🎄 Sua família numa árvore de Natal",
+    description: "Pendure as fotos da família na árvore e mande pelo WhatsApp. Grátis.",
     locale: "pt_BR",
     type: "website",
   },
