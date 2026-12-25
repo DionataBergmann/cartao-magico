@@ -11,7 +11,7 @@ export default function PhotoTree({ photos, from }: { photos: string[]; from: st
   return (
     <>
       <div className="relative mx-auto w-full max-w-[360px]" style={{ aspectRatio: "300 / 380" }}>
-        <svg viewBox="0 0 300 380" className="animate-grow absolute inset-0 h-full w-full drop-shadow-[0_18px_30px_rgba(0,0,0,0.45)]" aria-hidden>
+        <svg viewBox="0 0 300 380" overflow="visible" className="animate-grow absolute inset-0 h-full w-full overflow-visible drop-shadow-[0_18px_30px_rgba(0,0,0,0.45)]" aria-hidden>
           <defs>
             <linearGradient id="pine" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stopColor="#1f7a4c" />
