@@ -32,21 +32,43 @@ export default function Lightbox({
     [open, onIndex, photos.length],
   );
 
+  // página ampliada (pinça)? então o arrastar move a tela e não troca a foto
+  const [zoomed, setZoomed] = useState(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => setZoomed(vv.scale > 1.05);
+    update();
+    vv.addEventListener("resize", update);
+    return () => vv.removeEventListener("resize", update);
+  }, []);
+
+  // dedos na tela: com 2 ou mais é pinça (zoom) e o navegador cuida, sem trocar de foto
+  const pointers = useRef(new Set<number>());
+
+  function cancelDrag() {
+    drag.current = null;
+    setDragX(0);
+  }
+
   function onPointerDown(e: React.PointerEvent) {
+    pointers.current.add(e.pointerId);
+    if (pointers.current.size > 1) return cancelDrag();
     if (photos.length < 2) return;
+    // com a página ampliada, arrastar serve pra mover a tela, não pra trocar a foto
+    if (zoomed) return;
     drag.current = { x: e.clientX, id: e.pointerId };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
   function onPointerMove(e: React.PointerEvent) {
-    if (!drag.current || drag.current.id !== e.pointerId) return;
+    if (!drag.current || drag.current.id !== e.pointerId || pointers.current.size > 1) return;
     setDragX(e.clientX - drag.current.x);
   }
   function onPointerEnd(e: React.PointerEvent) {
+    pointers.current.delete(e.pointerId);
     if (!drag.current || drag.current.id !== e.pointerId) return;
     const dx = e.clientX - drag.current.x;
-    drag.current = null;
-    setDragX(0);
-    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+    cancelDrag();
+    if (e.type === "pointerup" && Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
   }
 
   useEffect(() => {
@@ -68,13 +90,17 @@ export default function Lightbox({
         >
           <figure
             key={open}
-            className={`${slide === "next" ? "animate-slide-next" : slide === "prev" ? "animate-slide-prev" : "animate-rise"} cursor-grab touch-pan-y select-none rounded-[6px] bg-[#fffdf8] p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] active:cursor-grabbing`}
-            style={dragX ? { transform: `translateX(${dragX}px) rotate(${dragX / 40}deg)`, transition: "none", animation: "none" } : { transition: "transform 0.2s" }}
+            className={`${slide === "next" ? "animate-slide-next" : slide === "prev" ? "animate-slide-prev" : "animate-rise"} cursor-grab select-none rounded-[6px] bg-[#fffdf8] p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] active:cursor-grabbing`}
+            style={{
+              touchAction: zoomed ? "auto" : "pan-y pinch-zoom",
+              ...(dragX ? { transform: `translateX(${dragX}px) rotate(${dragX / 40}deg)`, transition: "none", animation: "none" } : { transition: "transform 0.2s" }),
+            }}
             onClick={(e) => e.stopPropagation()}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerEnd}
             onPointerCancel={onPointerEnd}
+            onPointerLeave={onPointerEnd}
           >
             {/* moldura igual nos 4 lados, abraçando a foto */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
