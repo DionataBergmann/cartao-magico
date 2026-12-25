@@ -142,6 +142,52 @@ body {
   animation: grow 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both;
 }
 
+@keyframes blink {
+  0%, 45% { opacity: 1; }
+  50%, 95% { opacity: 0.18; }
+  100% { opacity: 1; }
+}
+
+@keyframes garland {
+  to { stroke-dashoffset: -16; }
+}
+
+@keyframes star-glow {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+.animate-blink-a {
+  animation: blink 1.2s steps(1, end) infinite;
+}
+
+.animate-blink-b {
+  animation: blink 1.2s steps(1, end) 0.6s infinite;
+}
+
+.animate-garland {
+  animation: garland 1.2s linear infinite;
+}
+
+.animate-star-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: star-glow 2s ease-in-out infinite;
+}
+
+/* bolinha: aparece (pop) e depois balança pendurada no galho */
+.animate-ornament {
+  transform-origin: 50% -10%;
+  animation:
+    pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    sway 3.2s ease-in-out infinite;
+}
+
 .animate-twinkle {
   animation: twinkle 1.8s ease-in-out infinite;
 }
@@ -182,6 +228,11 @@ body {
   .animate-burst-ring,
   .animate-firework,
   .animate-twinkle,
+  .animate-blink-a,
+  .animate-blink-b,
+  .animate-garland,
+  .animate-star-glow,
+  .animate-ornament,
   .btn-gold {
     animation: none;
   }
