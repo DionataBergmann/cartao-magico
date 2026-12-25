@@ -79,6 +79,24 @@ body {
   50% { opacity: 0.25; }
 }
 
+@keyframes slide-next {
+  from { opacity: 0; transform: translateX(60px) rotate(2deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes slide-prev {
+  from { opacity: 0; transform: translateX(-60px) rotate(-2deg); }
+  to { opacity: 1; transform: none; }
+}
+
+.animate-slide-next {
+  animation: slide-next 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.animate-slide-prev {
+  animation: slide-prev 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 .animate-pop {
   animation: pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
