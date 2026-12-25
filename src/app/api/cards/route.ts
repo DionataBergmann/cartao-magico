@@ -1,6 +1,6 @@
 import { newId, saveCard, savePhoto, type Card } from "@/lib/storage";
+import { themeOf } from "@/lib/themes";
 
-const MAX_PHOTOS = 5;
 const MAX_PHOTO_BYTES = 1.5 * 1024 * 1024;
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 
@@ -21,10 +21,11 @@ export async function POST(request: Request) {
     return Response.json({ error: "Dados inválidos." }, { status: 400 });
   }
 
+  const theme = themeOf(body.theme);
   const from = clean(body.from, 40);
   const to = clean(body.to, 40);
   const message = cleanMessage(body.message, 400);
-  const photos = Array.isArray(body.photos) ? body.photos.slice(0, MAX_PHOTOS) : [];
+  const photos = Array.isArray(body.photos) ? body.photos.slice(0, theme.maxPhotos) : [];
 
   if (!from) return Response.json({ error: "Diga de quem é o cartão." }, { status: 400 });
   if (photos.length === 0) {
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
     const urls = await Promise.all(decoded.map((p, i) => savePhoto(id, i, p.data, p.type)));
     const card: Card = {
       id,
+      ...(theme.id !== "natal" ? { theme: theme.id } : {}),
       from,
       ...(to ? { to } : {}),
       message,

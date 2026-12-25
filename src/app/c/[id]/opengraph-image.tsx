@@ -11,6 +11,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const { id } = await params;
   const card = await getCard(id);
   const from = card?.from ?? "Cartão Mágico";
+  const newYear = card?.theme === "ano-novo";
   // primeira foto embutida direto na imagem (lida do storage, sem depender de URL pública)
   let photo: string | null = null;
   const first = card?.photos[0]?.split("/").pop();
@@ -48,7 +49,9 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           alignItems: "center",
           justifyContent: "center",
           gap: 60,
-          background: "radial-gradient(ellipse at top, #a3172a 0%, #5c0a12 55%, #2a0509 100%)",
+          background: newYear
+            ? "radial-gradient(ellipse at top, #2a1f5c 0%, #10143a 55%, #05061a 100%)"
+            : "radial-gradient(ellipse at top, #a3172a 0%, #5c0a12 55%, #2a0509 100%)",
           color: "#fff8ec",
           position: "relative",
           fontFamily: "Nunito",
@@ -85,7 +88,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         )}
 
         <div style={{ display: "flex", flexDirection: "column", alignItems: photo ? "flex-start" : "center", maxWidth: photo ? 640 : 1000 }}>
-          <div style={{ fontSize: 40, opacity: 0.9, display: "flex" }}>Um cartão de Natal de</div>
+          <div style={{ fontSize: 40, opacity: 0.9, display: "flex" }}>{newYear ? "Um cartão de Ano Novo de" : "Um cartão de Natal de"}</div>
           <div
             style={{
               fontFamily: "Great Vibes",

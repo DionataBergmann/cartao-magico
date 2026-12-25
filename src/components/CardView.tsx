@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Snow from "./Snow";
 import PhotoTree from "./PhotoTree";
-import { JingleBells } from "@/lib/music";
+import PhotoSky, { Skyline } from "./PhotoSky";
+import Fireworks from "./Fireworks";
+import { AULD_LANG_SYNE, JINGLE_BELLS, Music } from "@/lib/music";
+import { themeOf, type ThemeId } from "@/lib/themes";
 import { renderKeepsake } from "@/lib/keepsake";
 import { track } from "@vercel/analytics";
 
@@ -14,6 +17,7 @@ type Props = {
   message: string;
   photos: string[];
   created: boolean;
+  theme?: ThemeId;
 };
 
 function Reveal({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) {
@@ -41,12 +45,26 @@ function Reveal({ children, delay = 0, className = "" }: { children: React.React
   );
 }
 
-export default function CardView({ from, to, message, photos, created }: Props) {
+export default function CardView({ from, to, message, photos, created, theme: themeId }: Props) {
+  const theme = themeOf(themeId);
+  const isNewYear = theme.id === "ano-novo";
+  const song = isNewYear ? AULD_LANG_SYNE : JINGLE_BELLS;
+  const editHref = `${theme.path}?editar=1`;
+  const createHref = `${theme.path}?ref=cartao`;
   const [open, setOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
-  const music = useRef<JingleBells | null>(null);
+  const background = isNewYear ? (
+      <>
+        <div className="bg-night pointer-events-none fixed inset-0 z-0" aria-hidden />
+        <Fireworks intensity={open ? 1 : 0.6} />
+        <Skyline />
+      </>
+    ) : (
+      <Snow density={open ? 1.1 : 0.8} />
+    );
+  const music = useRef<Music | null>(null);
 
   useEffect(() => () => music.current?.stop(), []);
 
@@ -54,7 +72,7 @@ export default function CardView({ from, to, message, photos, created }: Props) 
     setOpen(true);
     track(created ? "cartao_preview" : "cartao_aberto");
     try {
-      music.current ??= new JingleBells();
+      music.current ??= new Music(song);
       music.current.start();
       setPlaying(true);
     } catch {
@@ -64,14 +82,14 @@ export default function CardView({ from, to, message, photos, created }: Props) 
   }
 
   function toggleMusic() {
-    music.current ??= new JingleBells();
+    music.current ??= new Music(song);
     if (playing) music.current.setMuted(true);
     else music.current.start();
     setPlaying(!playing);
   }
 
   const shareUrl = typeof window !== "undefined" ? window.location.origin + window.location.pathname : "";
-  const shareText = `🎄 ${from} te mandou um cartão de Natal! Toque para abrir: ${shareUrl}`;
+  const shareText = `${theme.emoji} ${from} te mandou um cartão de ${theme.occasion}! Toque para abrir: ${shareUrl}`;
 
   async function copyLink() {
     try {
@@ -86,7 +104,7 @@ export default function CardView({ from, to, message, photos, created }: Props) 
   async function nativeShare() {
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Cartão de Natal", text: `🎄 ${from} te mandou um cartão de Natal!`, url: shareUrl });
+        await navigator.share({ title: `Cartão de ${theme.occasion}`, text: `${theme.emoji} ${from} te mandou um cartão de ${theme.occasion}!`, url: shareUrl });
       } catch {
         /* cancelado */
       }
@@ -100,14 +118,14 @@ export default function CardView({ from, to, message, photos, created }: Props) 
   const keepsake = useRef<Promise<File> | null>(null);
   const sharing = useRef(false);
   const getKeepsake = useCallback(() => {
-    keepsake.current ??= renderKeepsake({ from, to, message, photos })
-      .then((blob) => new File([blob], "cartao-de-natal.png", { type: "image/png" }))
+    keepsake.current ??= renderKeepsake({ from, to, message, photos, theme: theme.id })
+      .then((blob) => new File([blob], isNewYear ? "cartao-de-ano-novo.png" : "cartao-de-natal.png", { type: "image/png" }))
       .catch((err) => {
         keepsake.current = null;
         throw err;
       });
     return keepsake.current;
-  }, [from, to, message, photos]);
+  }, [from, to, message, photos, theme.id, isNewYear]);
 
   useEffect(() => {
     if (!open) return;
@@ -148,18 +166,18 @@ export default function CardView({ from, to, message, photos, created }: Props) 
   if (!open) {
     return (
       <>
-        <Snow density={0.8} />
+        {background}
         <main className="relative z-10 flex min-h-dvh flex-col items-center justify-center px-6 text-center">
           <button onClick={openCard} className="group flex flex-col items-center" aria-label="Abrir cartão">
-            <span className="animate-wiggle mb-6 block text-[7rem] leading-none drop-shadow-[0_10px_30px_rgba(0,0,0,0.5)]">🎁</span>
+            <span className="animate-wiggle mb-6 block text-[7rem] leading-none drop-shadow-[0_10px_30px_rgba(0,0,0,0.5)]">{theme.closedIcon}</span>
             <span className="animate-rise block text-lg font-semibold text-cream/85">
-              {to ? `${to}, você` : "Você"} recebeu um cartão de Natal de
+              {to ? `${to}, você` : "Você"} recebeu um cartão de {theme.occasion} de
             </span>
             <span className="animate-rise font-script text-glow mt-1 block text-5xl leading-tight text-gold sm:text-6xl" style={{ animationDelay: "0.2s" }}>
               {from}
             </span>
             <span className="btn-gold animate-rise mt-9 inline-block rounded-full px-9 py-4 text-lg font-extrabold shadow-xl" style={{ animationDelay: "0.4s" }}>
-              Toque para abrir ✨
+              {theme.openLabel}
             </span>
             <span className="mt-4 text-xs text-cream/50">🔊 Aumente o volume</span>
           </button>
@@ -170,7 +188,7 @@ export default function CardView({ from, to, message, photos, created }: Props) 
 
   return (
     <>
-      <Snow density={1.1} />
+      {background}
 
       <button
         onClick={toggleMusic}
@@ -182,10 +200,15 @@ export default function CardView({ from, to, message, photos, created }: Props) 
 
       <main className={`relative z-10 mx-auto w-full max-w-md px-6 pt-14 ${created ? "pb-52" : "pb-16"}`}>
         <header className="text-center">
-          <p className="animate-rise text-4xl">🎄</p>
+          <p className="animate-rise text-4xl">{theme.emoji}</p>
           <h1 className="font-script text-glow animate-rise mt-2 text-7xl leading-none text-gold" style={{ animationDelay: "0.2s" }}>
-            Feliz Natal
+            {theme.title}
           </h1>
+          {isNewYear && (
+            <p className="animate-rise mt-3 text-sm uppercase tracking-[0.25em] text-cream/70" style={{ animationDelay: "0.35s" }}>
+              Nossos momentos de 2026
+            </p>
+          )}
           {to && (
             <p className="animate-rise mt-4 text-xl font-bold" style={{ animationDelay: "0.5s" }}>
               {to}
@@ -194,7 +217,7 @@ export default function CardView({ from, to, message, photos, created }: Props) 
         </header>
 
         <section className="mt-8">
-          <PhotoTree photos={photos} from={from} />
+          {isNewYear ? <PhotoSky photos={photos} from={from} hint={theme.hint} /> : <PhotoTree photos={photos} from={from} />}
         </section>
 
         <Reveal className="animate-rise mt-10">
@@ -211,14 +234,14 @@ export default function CardView({ from, to, message, photos, created }: Props) 
             >
               {saving ? "Gerando imagem… ✨" : "📸 Guardar de lembrança"}
             </button>
-            <p className="mt-2 text-xs text-cream/50">Salva uma imagem com a árvore, as fotos e a mensagem</p>
+            <p className="mt-2 text-xs text-cream/50">Salva uma imagem com {isNewYear ? "as fotos" : "a árvore, as fotos"} e a mensagem</p>
           </div>
         </Reveal>
 
         {!created && (
           <Reveal className="animate-rise mt-14 text-center">
             <p className="text-cream/80">Gostou? Faça um pra sua família também 💛</p>
-            <Link href="/?ref=cartao" onClick={() => track("faca_o_seu")} className="btn-gold mt-4 inline-block rounded-full px-8 py-4 text-lg font-extrabold shadow-xl">
+            <Link href={createHref} onClick={() => track("faca_o_seu")} className="btn-gold mt-4 inline-block rounded-full px-8 py-4 text-lg font-extrabold shadow-xl">
               Criar meu cartão grátis
             </Link>
             <p className="mt-6 text-xs text-cream/40">cartaomagico.shop</p>
@@ -227,7 +250,7 @@ export default function CardView({ from, to, message, photos, created }: Props) 
       </main>
 
       {created && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#2a0509]/95 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur">
+        <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-white/10 ${isNewYear ? "bg-[#0b0d2b]/95" : "bg-[#2a0509]/95"} px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur`}>
           <div className="mx-auto max-w-md">
             <p className="mb-3 text-center text-sm font-bold text-gold">✨ Seu cartão está pronto! Mande pra família:</p>
             <a
@@ -247,7 +270,7 @@ export default function CardView({ from, to, message, photos, created }: Props) 
                 Outras opções
               </button>
             </div>
-            <Link href="/?editar=1" className="mt-2.5 block text-center text-sm font-semibold text-cream/70 underline underline-offset-4">
+            <Link href={editHref} className="mt-2.5 block text-center text-sm font-semibold text-cream/70 underline underline-offset-4">
               ✏️ Não gostou? Editar o cartão
             </Link>
           </div>

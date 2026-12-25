@@ -1,6 +1,7 @@
 import { GIFTS, LIGHTS, LIGHT_COLORS, TREE_PATHS, layoutFor } from "./tree";
+import { FIREWORK_COLORS, skyLayout } from "./sky";
 
-type Input = { from: string; to?: string; message: string; photos: string[] };
+type Input = { from: string; to?: string; message: string; photos: string[]; theme?: "natal" | "ano-novo" };
 
 const W = 1080;
 const H = 1920;
@@ -36,35 +37,77 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
 }
 
 /** Gera a imagem de lembrança (formato story 1080x1920) com a árvore, as fotos e a mensagem. */
-export async function renderKeepsake({ from, to, message, photos }: Input): Promise<Blob> {
+export async function renderKeepsake({ from, to, message, photos, theme = "natal" }: Input): Promise<Blob> {
+  const isNewYear = theme === "ano-novo";
   await document.fonts.ready;
   const sans = cssFont("--font-nunito", "sans-serif");
   const script = cssFont("--font-script-face", "cursive");
-  const images = await Promise.all(photos.slice(0, 5).map(loadImage));
+  const images = await Promise.all(photos.slice(0, isNewYear ? 10 : 5).map(loadImage));
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
 
-  // fundo
-  const bg = ctx.createRadialGradient(W / 2, 0, 50, W / 2, H * 0.3, H);
-  bg.addColorStop(0, "#9b1525");
-  bg.addColorStop(0.45, "#4d0811");
-  bg.addColorStop(1, "#1d0306");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // neve
   const rand = (n: number) => {
     const x = Math.sin(n * 12.9898) * 43758.5453;
     return x - Math.floor(x);
   };
-  for (let i = 0; i < 160; i++) {
-    ctx.beginPath();
-    ctx.fillStyle = `rgba(255,255,255,${0.35 + rand(i + 300) * 0.55})`;
-    ctx.arc(rand(i + 1) * W, rand(i + 101) * H, 2 + rand(i + 201) * 5, 0, Math.PI * 2);
-    ctx.fill();
+  if (isNewYear) {
+    // céu noturno, estrelas e cidade
+    const bg = ctx.createRadialGradient(W / 2, 0, 50, W / 2, H * 0.3, H);
+    bg.addColorStop(0, "#2a1f5c");
+    bg.addColorStop(0.45, "#10143a");
+    bg.addColorStop(1, "#05061a");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 220; i++) {
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(255,255,255,${0.25 + rand(i + 300) * 0.6})`;
+      ctx.arc(rand(i + 1) * W, rand(i + 101) * H * 0.8, 1 + rand(i + 201) * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // faíscas de fogos ao fundo
+    for (let f = 0; f < 5; f++) {
+      const cx = 140 + rand(f + 500) * 800;
+      const cy = 120 + rand(f + 600) * 700;
+      const color = FIREWORK_COLORS[f % FIREWORK_COLORS.length];
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.35;
+      for (let k = 0; k < 36; k++) {
+        const a = (Math.PI * 2 * k) / 36;
+        const r = 60 + rand(f * 40 + k) * 50;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    for (let b = 0; b < 14; b++) {
+      const bw = 60 + rand(b + 700) * 50;
+      const bh = 90 + rand(b + 800) * 170;
+      const bx = (b * W) / 13 - 20;
+      ctx.fillStyle = "#0b0f2a";
+      ctx.fillRect(bx, H - bh, bw, bh);
+      ctx.fillStyle = "rgba(255,213,107,0.75)";
+      for (let r = 0; r < bh / 26 - 1; r++)
+        for (let c = 0; c < bw / 18 - 1; c++)
+          if (rand(b * 100 + r * 10 + c) > 0.7) ctx.fillRect(bx + 8 + c * 18, H - bh + 12 + r * 26, 7, 10);
+    }
+  } else {
+    // fundo vermelho com neve
+    const bg = ctx.createRadialGradient(W / 2, 0, 50, W / 2, H * 0.3, H);
+    bg.addColorStop(0, "#9b1525");
+    bg.addColorStop(0.45, "#4d0811");
+    bg.addColorStop(1, "#1d0306");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 160; i++) {
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(255,255,255,${0.35 + rand(i + 300) * 0.55})`;
+      ctx.arc(rand(i + 1) * W, rand(i + 101) * H, 2 + rand(i + 201) * 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   ctx.textAlign = "center";
@@ -75,15 +118,60 @@ export async function renderKeepsake({ from, to, message, photos }: Input): Prom
   ctx.shadowBlur = 30;
   ctx.fillStyle = "#f3c969";
   ctx.font = `160px ${script}`;
-  ctx.fillText("Feliz Natal", W / 2, 230);
+  ctx.fillText(isNewYear ? "Feliz 2027" : "Feliz Natal", W / 2, 230);
   ctx.shadowBlur = 0;
   let top = 270;
+  if (isNewYear) {
+    ctx.fillStyle = "rgba(255,248,236,0.7)";
+    ctx.font = `700 30px ${sans}`;
+    ctx.fillText("NOSSOS MOMENTOS DE 2026", W / 2, 292);
+    top = 310;
+  }
   if (to) {
     ctx.fillStyle = "#fff8ec";
     ctx.font = `700 46px ${sans}`;
-    ctx.fillText(to, W / 2, 315);
-    top = 340;
+    ctx.fillText(to, W / 2, top + 45);
+    top += 70;
   }
+
+  let sceneH: number;
+  if (isNewYear) {
+    // fotos estourando no céu
+    const skyW = 820;
+    const sx = (W - skyW) / 2;
+    sceneH = (skyW * 400) / 300;
+    const layout = skyLayout(images.length);
+    images.forEach((img, i) => {
+      const spot = layout.spots[i];
+      const d = (layout.size / 100) * skyW;
+      const cx = sx + (spot.x / 100) * skyW;
+      const cy = top + (spot.y / 100) * sceneH;
+      const r = d / 2;
+      const color = FIREWORK_COLORS[i % FIREWORK_COLORS.length];
+      ctx.fillStyle = color;
+      for (let k = 0; k < 24; k++) {
+        const a = (Math.PI * 2 * k) / 24;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * r * 1.3, cy + Math.sin(a) * r * 1.3, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.save();
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 30;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 6, 0, Math.PI * 2);
+      ctx.clip();
+      const scale = Math.max(d / img.width, d / img.height);
+      ctx.drawImage(img, cx - (img.width * scale) / 2, cy - (img.height * scale) / 2, img.width * scale, img.height * scale);
+      ctx.restore();
+    });
+  } else {
+    sceneH = 0; // definido abaixo pela árvore
 
   // árvore
   const treeW = 780;
@@ -194,8 +282,11 @@ export async function renderKeepsake({ from, to, message, photos }: Input): Prom
     ctx.restore();
   });
 
+    sceneH = treeH;
+  }
+
   // mensagem
-  const boxTop = ty + treeH + 30;
+  const boxTop = top + sceneH + 30;
   const boxBottom = H - 90;
   const signature = 96;
   let size = 46;

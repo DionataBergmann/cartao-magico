@@ -6,6 +6,8 @@ import path from "node:path";
 
 export type Card = {
   id: string;
+  /** "natal" (padrão, cartões antigos não têm) ou "ano-novo" */
+  theme?: "natal" | "ano-novo";
   from: string;
   to?: string;
   message: string;
@@ -87,7 +89,7 @@ export async function readPhoto(
   id: string,
   file: string,
 ): Promise<{ body: ReadableStream<Uint8Array>; type: string } | null> {
-  if (!isValidId(id) || !/^foto-\d\.(jpg|png|webp)$/.test(file)) return null;
+  if (!isValidId(id) || !/^foto-\d{1,2}\.(jpg|png|webp)$/.test(file)) return null;
   const type = file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : "image/jpeg";
   try {
     if (useBlob) {

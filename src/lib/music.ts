@@ -1,35 +1,77 @@
-// "Jingle Bells" (James Lord Pierpont, 1857 — domínio público), tocado com
-// sininhos sintetizados no navegador. Não precisa de arquivo de áudio.
+// Músicas de domínio público tocadas com sininhos sintetizados no navegador.
+// Não precisa de arquivo de áudio.
+//  - "Jingle Bells" (James Lord Pierpont, 1857)
+//  - "Auld Lang Syne" (melodia tradicional escocesa)
 
 const N: Record<string, number> = {
-  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0,
-  C3: 130.81, F3: 174.61, G3: 196.0,
+  G3: 196.0, A3: 220.0, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, C5: 523.25,
+  C3: 130.81, F3: 174.61,
 };
 
 type Note = [string | null, number];
+export type Song = {
+  melody: Note[];
+  /** um acorde grave por compasso de 4 tempos */
+  bass: string[];
+  /** tempos antes do primeiro compasso (anacruse) */
+  pickup: number;
+  beat: number;
+};
 
-const A: Note[] = [
+const JB_A: Note[] = [
   ["E4", 1], ["E4", 1], ["E4", 2],
   ["E4", 1], ["E4", 1], ["E4", 2],
   ["E4", 1], ["G4", 1], ["C4", 1.5], ["D4", 0.5], ["E4", 4],
   ["F4", 1], ["F4", 1], ["F4", 1.5], ["F4", 0.5],
   ["F4", 1], ["E4", 1], ["E4", 1], ["E4", 0.5], ["E4", 0.5],
 ];
-const END1: Note[] = [["E4", 1], ["D4", 1], ["D4", 1], ["E4", 1], ["D4", 2], ["G4", 2]];
-const END2: Note[] = [["G4", 1], ["G4", 1], ["F4", 1], ["D4", 1], ["C4", 4]];
-const MELODY: Note[] = [...A, ...END1, ...A, ...END2, [null, 2]];
+export const JINGLE_BELLS: Song = {
+  melody: [
+    ...JB_A,
+    ["E4", 1], ["D4", 1], ["D4", 1], ["E4", 1], ["D4", 2], ["G4", 2],
+    ...JB_A,
+    ["G4", 1], ["G4", 1], ["F4", 1], ["D4", 1], ["C4", 4],
+    [null, 2],
+  ],
+  bass: ["C3", "C3", "C3", "C3", "F3", "C3", "G3", "G3", "C3", "C3", "C3", "C3", "F3", "C3", "G3", "C3"],
+  pickup: 0,
+  beat: 0.3,
+};
 
-// Baixo simples, um acorde por compasso (4 tempos).
-const BASS = ["C3", "C3", "C3", "C3", "F3", "C3", "G3", "G3", "C3", "C3", "C3", "C3", "F3", "C3", "G3", "C3"];
+const ALS_VERSE_END: Note[] = [["D4", 1.5], ["C4", 0.5], ["D4", 1], ["E4", 0.5], ["D4", 0.5], ["C4", 1.5], ["A3", 0.5], ["A3", 1], ["G3", 1]];
+export const AULD_LANG_SYNE: Song = {
+  melody: [
+    ["G3", 1],
+    ["C4", 1.5], ["C4", 0.5], ["C4", 1], ["E4", 1],
+    ["D4", 1.5], ["C4", 0.5], ["D4", 1], ["E4", 0.5], ["D4", 0.5],
+    ["C4", 1.5], ["C4", 0.5], ["E4", 1], ["G4", 1],
+    ["A4", 3], ["A4", 1],
+    ["G4", 1.5], ["E4", 0.5], ["E4", 1], ["C4", 1],
+    ...ALS_VERSE_END,
+    ["C4", 3], ["A4", 1],
+    ["G4", 1.5], ["E4", 0.5], ["E4", 1], ["C4", 1],
+    ["D4", 1.5], ["C4", 0.5], ["D4", 1], ["A4", 1],
+    ["G4", 1.5], ["E4", 0.5], ["E4", 1], ["G4", 1],
+    ["A4", 3], ["C5", 1],
+    ["G4", 1.5], ["E4", 0.5], ["E4", 1], ["C4", 1],
+    ...ALS_VERSE_END,
+    ["C4", 4],
+    [null, 3],
+  ],
+  bass: ["C3", "G3", "C3", "F3", "C3", "G3", "F3", "C3", "C3", "G3", "C3", "F3", "C3", "G3", "F3", "C3"],
+  pickup: 1,
+  beat: 0.36,
+};
 
-const BEAT = 0.3; // segundos por tempo
 const VOLUME = 0.22;
 
-export class JingleBells {
+export class Music {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private timer: number | null = null;
   private nextLoopAt = 0;
+
+  constructor(private song: Song = JINGLE_BELLS) {}
 
   /** Começa a tocar (só uma vez). Chamadas repetidas apenas tiram do mudo. */
   start() {
@@ -74,12 +116,13 @@ export class JingleBells {
   }
 
   private scheduleLoop(t0: number): number {
+    const { melody, bass, pickup, beat } = this.song;
     let t = t0;
-    for (const [note, beats] of MELODY) {
-      if (note) this.bell(N[note], t, Math.max(beats * BEAT, 0.6), 1);
-      t += beats * BEAT;
+    for (const [note, beats] of melody) {
+      if (note) this.bell(N[note], t, Math.max(beats * beat, 0.6), 1);
+      t += beats * beat;
     }
-    BASS.forEach((note, i) => this.bell(N[note], t0 + i * 4 * BEAT, 4 * BEAT, 0.35));
+    bass.forEach((note, i) => this.bell(N[note], t0 + (pickup + i * 4) * beat, 4 * beat, 0.35));
     return t;
   }
 
@@ -90,7 +133,7 @@ export class JingleBells {
     env.gain.setValueAtTime(0.0001, when);
     env.gain.exponentialRampToValueAtTime(vol, when + 0.01);
     env.gain.exponentialRampToValueAtTime(0.0001, when + dur + 0.4);
-    env.connect(this.master!);
+    env.connect(this.master);
     // parciais de sino
     [
       [1, 1],

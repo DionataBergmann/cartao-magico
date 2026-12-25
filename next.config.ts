@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/c/[id]/opengraph-image": ["./src/fonts/*.woff"],
     "/opengraph-image": ["./src/fonts/*.woff", "./src/app/icon.png"],
+    "/ano-novo/opengraph-image": ["./src/fonts/*.woff", "./src/app/icon.png"],
   },
   cacheComponents: true,
   partialPrefetching: true,

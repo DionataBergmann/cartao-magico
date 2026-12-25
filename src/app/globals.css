@@ -97,6 +97,43 @@ body {
   animation: slide-prev 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/* Ano Novo */
+@keyframes rocket {
+  0% { opacity: 0; transform: translate(-50%, 260%) scaleY(0.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, 0) scaleY(1); }
+}
+
+@keyframes burst-ring {
+  0% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.35) rotate(25deg); }
+}
+
+@keyframes firework {
+  0% { opacity: 0; transform: scale(0); }
+  60% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.animate-rocket {
+  opacity: 0;
+  animation: rocket 0.5s ease-out both;
+}
+
+.animate-burst-ring {
+  opacity: 0;
+  animation: burst-ring 1.1s ease-out both;
+}
+
+.animate-firework {
+  animation: firework 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.bg-night {
+  background: radial-gradient(ellipse at top, #2a1f5c 0%, #10143a 45%, #05061a 100%) fixed;
+}
+
 .animate-pop {
   animation: pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -141,6 +178,9 @@ body {
   .animate-wiggle,
   .animate-pop,
   .animate-grow,
+  .animate-rocket,
+  .animate-burst-ring,
+  .animate-firework,
   .animate-twinkle,
   .btn-gold {
     animation: none;
