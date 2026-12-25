@@ -1,4 +1,5 @@
 import CreateForm from "@/components/CreateForm";
+import Link from "next/link";
 import Snow from "@/components/Snow";
 
 export default function Home() {
@@ -7,6 +8,12 @@ export default function Home() {
       <Snow density={0.7} />
       <main className="relative z-10 mx-auto w-full max-w-xl px-5 pb-16 pt-10 sm:pt-16">
         <header className="animate-rise mb-8 text-center">
+          <Link
+            href="/ano-novo"
+            className="mb-6 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-sm font-semibold text-cream/90 hover:bg-white/15"
+          >
+            🎆 Novo: cartão de Ano Novo com até 10 fotos →
+          </Link>
           <p className="mb-3 text-5xl">🎄</p>
           <h1 className="font-script text-glow text-6xl leading-none text-gold sm:text-7xl">Cartão Mágico</h1>
           <p className="mx-auto mt-5 max-w-md text-xl font-bold leading-snug">

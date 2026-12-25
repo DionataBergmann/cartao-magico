@@ -244,6 +244,13 @@ export default function CardView({ from, to, message, photos, created, theme: th
             <Link href={createHref} onClick={() => track("faca_o_seu")} className="btn-gold mt-4 inline-block rounded-full px-8 py-4 text-lg font-extrabold shadow-xl">
               Criar meu cartão grátis
             </Link>
+            {!isNewYear && (
+              <p className="mt-4 text-sm">
+                <Link href="/ano-novo?ref=cartao-natal" onClick={() => track("ver_ano_novo")} className="text-cream/70 underline underline-offset-4">
+                  🎆 Ou faça um cartão de Ano Novo
+                </Link>
+              </p>
+            )}
             <p className="mt-6 text-xs text-cream/40">cartaomagico.shop</p>
           </Reveal>
         )}
