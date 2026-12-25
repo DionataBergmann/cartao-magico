@@ -134,6 +134,25 @@ body {
   background: radial-gradient(ellipse at top, #2a1f5c 0%, #10143a 45%, #05061a 100%) fixed;
 }
 
+/* polaroid caindo no varal e depois balançando no prendedor */
+@keyframes hang {
+  0% { opacity: 0; transform: translateY(-40%) rotate(calc(var(--rot, 0deg) * -2)); }
+  60% { opacity: 1; transform: translateY(3%) rotate(calc(var(--rot, 0deg) * 1.4)); }
+  100% { opacity: 1; transform: translateY(0) rotate(var(--rot, 0deg)); }
+}
+
+@keyframes swing {
+  0%, 100% { transform: rotate(var(--rot, 0deg)); }
+  50% { transform: rotate(calc(var(--rot, 0deg) * -0.6)); }
+}
+
+.animate-hang {
+  transform-origin: 50% 0;
+  animation:
+    hang 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    swing 3.6s ease-in-out infinite;
+}
+
 .animate-pop {
   animation: pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -233,6 +252,7 @@ body {
   .animate-garland,
   .animate-star-glow,
   .animate-ornament,
+  .animate-hang,
   .btn-gold {
     animation: none;
   }

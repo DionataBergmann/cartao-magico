@@ -1,5 +1,5 @@
 import { GIFTS, LIGHTS, LIGHT_COLORS, TREE_PATHS, layoutFor } from "./tree";
-import { FIREWORK_COLORS, skyLayout } from "./sky";
+import { FIREWORK_COLORS, PEG_ROTATIONS, WIRE_SAG, WIRE_TOP, clotheslines, lineHeight, pegX, polaroidWidth, wireY } from "./sky";
 
 type Input = { from: string; to?: string; message: string; photos: string[]; theme?: "natal" | "ano-novo" };
 
@@ -136,39 +136,71 @@ export async function renderKeepsake({ from, to, message, photos, theme = "natal
 
   let sceneH: number;
   if (isNewYear) {
-    // fotos estourando no céu
-    const skyW = 820;
+    // varais de luzinhas com as fotos em polaroid
+    const lines = clotheslines(images.length, 4);
+    const units = lines.reduce((t, n) => t + lineHeight(n), 0) / 100;
+    const available = H - top - 520; // espaço pra mensagem e assinatura
+    const skyW = Math.min(900, available / units);
     const sx = (W - skyW) / 2;
-    sceneH = (skyW * 400) / 300;
-    const layout = skyLayout(images.length);
-    images.forEach((img, i) => {
-      const spot = layout.spots[i];
-      const d = (layout.size / 100) * skyW;
-      const cx = sx + (spot.x / 100) * skyW;
-      const cy = top + (spot.y / 100) * sceneH;
-      const r = d / 2;
-      const color = FIREWORK_COLORS[i % FIREWORK_COLORS.length];
-      ctx.fillStyle = color;
-      for (let k = 0; k < 24; k++) {
-        const a = (Math.PI * 2 * k) / 24;
+    sceneH = units * skyW;
+    let y0 = top;
+    let idx = 0;
+    lines.forEach((perLine, li) => {
+      const lh = (lineHeight(perLine) / 100) * skyW;
+      const px = (v: number) => sx + (v / 100) * skyW;
+      const py = (v: number) => y0 + (v / 100) * skyW;
+      // fio
+      ctx.strokeStyle = "rgba(232,217,168,0.55)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sx - 40, py(WIRE_TOP));
+      ctx.quadraticCurveTo(px(50), py(WIRE_TOP + WIRE_SAG * 2), sx + skyW + 40, py(WIRE_TOP));
+      ctx.stroke();
+      // luzinhas
+      for (let k = 0; k < 11; k++) {
+        const x = 4 + k * 9.2;
+        const color = FIREWORK_COLORS[(k + li) % FIREWORK_COLORS.length];
+        ctx.save();
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(cx + Math.cos(a) * r * 1.3, cy + Math.sin(a) * r * 1.3, 3.5, 0, Math.PI * 2);
+        ctx.arc(px(x), py(wireY(x) + 1.2), skyW * 0.011, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
       }
-      ctx.save();
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 30;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, r - 6, 0, Math.PI * 2);
-      ctx.clip();
-      const scale = Math.max(d / img.width, d / img.height);
-      ctx.drawImage(img, cx - (img.width * scale) / 2, cy - (img.height * scale) / 2, img.width * scale, img.height * scale);
-      ctx.restore();
+      // polaroids
+      const w = (polaroidWidth(perLine) / 100) * skyW;
+      for (let j = 0; j < perLine; j++, idx++) {
+        const img = images[idx];
+        const x = pegX(j, perLine);
+        const rot = (PEG_ROTATIONS[idx % PEG_ROTATIONS.length] * Math.PI) / 180;
+        const pad = w * 0.06;
+        const imgW = w - pad * 2;
+        const imgH = imgW * 1.25;
+        const frameH = imgH + pad + w * 0.18;
+        ctx.save();
+        ctx.translate(px(x), py(wireY(x) - 1));
+        ctx.rotate(rot);
+        ctx.shadowColor = "rgba(0,0,0,0.5)";
+        ctx.shadowBlur = 20;
+        ctx.shadowOffsetY = 8;
+        ctx.fillStyle = "#fffdf8";
+        ctx.fillRect(-w / 2, 0, w, frameH);
+        ctx.shadowColor = "transparent";
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-w / 2 + pad, pad, imgW, imgH);
+        ctx.clip();
+        const scale = Math.max(imgW / img.width, imgH / img.height);
+        ctx.drawImage(img, -(img.width * scale) / 2, pad + imgH / 2 - (img.height * scale) / 2, img.width * scale, img.height * scale);
+        ctx.restore();
+        // prendedor
+        ctx.fillStyle = "#c08a50";
+        ctx.fillRect(-w * 0.055, -w * 0.06, w * 0.11, w * 0.17);
+        ctx.restore();
+      }
+      y0 += lh;
     });
   } else {
     sceneH = 0; // definido abaixo pela árvore

@@ -2,56 +2,91 @@
 
 import { useState } from "react";
 import Lightbox from "./Lightbox";
-import { FIREWORK_COLORS, skyLayout } from "@/lib/sky";
+import { FIREWORK_COLORS, PEG_ROTATIONS, WIRE_SAG, WIRE_TOP, clotheslines, lineHeight, pegX, polaroidWidth, wireY } from "@/lib/sky";
 
-/** Fotos "estourando" no céu como fogos, uma de cada vez. Tocar abre a foto grande. */
+/** Varais de luzinhas atravessando o céu, com as fotos em polaroid presas e balançando. */
 export default function PhotoSky({ photos, from, hint }: { photos: string[]; from: string; hint: string }) {
   const [open, setOpen] = useState<number | null>(null);
-  const layout = skyLayout(photos.length);
-  const step = photos.length > 6 ? 0.35 : 0.5;
+  const lines = clotheslines(photos.length);
+  const step = photos.length > 6 ? 0.45 : 0.6;
+  const starts = lines.map((_, i) => lines.slice(0, i).reduce((a, b) => a + b, 0));
 
   return (
     <>
-      <div className="relative mx-auto w-full max-w-[380px]" style={{ aspectRatio: "300 / 400" }}>
-        {photos.slice(0, 10).map((src, i) => {
-          const spot = layout.spots[i];
-          const color = FIREWORK_COLORS[i % FIREWORK_COLORS.length];
-          const delay = 0.8 + i * step;
+      <div className="mx-auto w-full max-w-[400px]">
+        {lines.map((perLine, li) => {
+          const h = lineHeight(perLine);
+          const w = polaroidWidth(perLine);
+          const start = starts[li];
           return (
-            <button
-              key={src}
-              onClick={() => setOpen(i)}
-              aria-label={`Ver foto ${i + 1}`}
-              className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: `${layout.size}%` }}
-            >
-              {/* rastro do foguete subindo */}
-              <span
-                className="animate-rocket pointer-events-none absolute left-1/2 top-1/2 h-[140%] w-[3px] -translate-x-1/2 rounded-full"
-                style={{ background: `linear-gradient(to bottom, ${color}, transparent)`, animationDelay: `${delay - 0.45}s` }}
-              />
-              {/* anel de faíscas do estouro */}
-              <span
-                className="animate-burst-ring pointer-events-none absolute inset-[-30%] rounded-full border-[3px] border-dotted"
-                style={{ borderColor: color, animationDelay: `${delay}s` }}
-              />
-              <span
-                className="animate-burst-ring pointer-events-none absolute inset-[-12%] rounded-full border-2 border-dashed"
-                style={{ borderColor: "#ffffff", animationDelay: `${delay + 0.1}s` }}
-              />
-              <span
-                className="animate-firework relative block aspect-square overflow-hidden rounded-full border-[3px]"
-                style={{ borderColor: color, boxShadow: `0 0 22px ${color}aa, 0 0 6px ${color}`, animationDelay: `${delay}s` }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt={`Foto ${i + 1} de ${from}`} className="h-full w-full object-cover" />
-              </span>
-            </button>
+            <div key={li} className="relative w-full" style={{ aspectRatio: `100 / ${h}` }}>
+              {/* fio */}
+              <svg viewBox={`0 0 100 ${h}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+                <path
+                  d={`M0 ${WIRE_TOP} Q50 ${WIRE_TOP + WIRE_SAG * 2} 100 ${WIRE_TOP}`}
+                  fill="none"
+                  stroke="#e8d9a8"
+                  strokeOpacity="0.55"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+              {/* luzinhas no fio */}
+              {Array.from({ length: 11 }).map((_, k) => {
+                const x = 4 + k * 9.2;
+                const color = FIREWORK_COLORS[(k + li) % FIREWORK_COLORS.length];
+                return (
+                  <span
+                    key={k}
+                    className={`${k % 2 === 0 ? "animate-blink-a" : "animate-blink-b"} absolute h-[2.2%] w-[2.2%] -translate-x-1/2 rounded-full`}
+                    style={{
+                      left: `${x}%`,
+                      top: `${((wireY(x) + 1.2) / h) * 100}%`,
+                      aspectRatio: "1",
+                      height: "auto",
+                      background: color,
+                      boxShadow: `0 0 8px 2px ${color}`,
+                    }}
+                  />
+                );
+              })}
+              {/* polaroids */}
+              {photos.slice(start, start + perLine).map((src, j) => {
+                const i = start + j;
+                const x = pegX(j, perLine);
+                const rot = PEG_ROTATIONS[i % PEG_ROTATIONS.length];
+                const delay = 0.8 + i * step;
+                return (
+                  <button
+                    key={src + i}
+                    onClick={() => setOpen(i)}
+                    aria-label={`Ver foto ${i + 1}`}
+                    className="animate-hang absolute -translate-x-1/2"
+                    style={
+                      {
+                        left: `${x}%`,
+                        top: `${((wireY(x) - 1) / h) * 100}%`,
+                        width: `${w}%`,
+                        "--rot": `${rot}deg`,
+                        animationDelay: `${delay}s, ${delay + 0.9}s`,
+                      } as React.CSSProperties
+                    }
+                  >
+                    {/* prendedor */}
+                    <span className="absolute left-1/2 top-0 z-10 h-[16%] w-[11%] -translate-x-1/2 -translate-y-[35%] rounded-[2px] bg-gradient-to-b from-[#d9a66b] to-[#a8743e] shadow" />
+                    <span className="block rounded-[3px] bg-[#fffdf8] p-[6%] pb-[18%] shadow-[0_10px_24px_rgba(0,0,0,0.5)]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt={`Foto ${i + 1} de ${from}`} className="aspect-[4/5] w-full rounded-[2px] object-cover" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           );
         })}
       </div>
 
-      <p className="animate-rise mt-2 text-center text-sm text-cream/70" style={{ animationDelay: `${1.2 + photos.length * step}s` }}>
+      <p className="animate-rise mt-2 text-center text-sm text-cream/70" style={{ animationDelay: `${1.4 + photos.length * step}s` }}>
         {hint}
       </p>
 
