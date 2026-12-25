@@ -72,6 +72,19 @@ export default function PhotoSky({ photos, from, hint }: { photos: string[]; fro
                       } as React.CSSProperties
                     }
                   >
+                    {/* estouro de faíscas quando a polaroid chega no varal */}
+                    <span
+                      className="animate-burst-ring pointer-events-none absolute inset-[-28%] rounded-full border-[3px] border-dotted"
+                      style={{ borderColor: FIREWORK_COLORS[i % FIREWORK_COLORS.length], animationDelay: `${delay + 0.45}s` }}
+                    />
+                    <span
+                      className="animate-burst-ring pointer-events-none absolute inset-[-10%] rounded-full border-2 border-dashed border-white"
+                      style={{ animationDelay: `${delay + 0.55}s` }}
+                    />
+                    <span
+                      className="animate-flash pointer-events-none absolute inset-[-15%] rounded-full"
+                      style={{ background: `radial-gradient(circle, ${FIREWORK_COLORS[i % FIREWORK_COLORS.length]}99 0%, transparent 65%)`, animationDelay: `${delay + 0.4}s` }}
+                    />
                     {/* prendedor */}
                     <span className="absolute left-1/2 top-0 z-10 h-[16%] w-[11%] -translate-x-1/2 -translate-y-[35%] rounded-[2px] bg-gradient-to-b from-[#d9a66b] to-[#a8743e] shadow" />
                     <span className="block rounded-[3px] bg-[#fffdf8] p-[6%] pb-[18%] shadow-[0_10px_24px_rgba(0,0,0,0.5)]">

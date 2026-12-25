@@ -134,6 +134,17 @@ body {
   background: radial-gradient(ellipse at top, #2a1f5c 0%, #10143a 45%, #05061a 100%) fixed;
 }
 
+@keyframes flash {
+  0% { opacity: 0; transform: scale(0.4); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+.animate-flash {
+  opacity: 0;
+  animation: flash 0.8s ease-out both;
+}
+
 /* polaroid caindo no varal e depois balançando no prendedor */
 @keyframes hang {
   0% { opacity: 0; transform: translateY(-40%) rotate(calc(var(--rot, 0deg) * -2)); }
@@ -253,6 +264,7 @@ body {
   .animate-star-glow,
   .animate-ornament,
   .animate-hang,
+  .animate-flash,
   .btn-gold {
     animation: none;
   }

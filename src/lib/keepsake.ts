@@ -179,6 +179,20 @@ export async function renderKeepsake({ from, to, message, photos, theme = "natal
         const imgW = w - pad * 2;
         const imgH = imgW * 1.25;
         const frameH = imgH + pad + w * 0.18;
+        // faíscas em volta da polaroid
+        const color = FIREWORK_COLORS[idx % FIREWORK_COLORS.length];
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.8;
+        const ccx = px(x);
+        const ccy = py(wireY(x) - 1) + frameH / 2;
+        const rr = Math.max(w, frameH) * 0.68;
+        for (let k = 0; k < 28; k++) {
+          const a = (Math.PI * 2 * k) / 28;
+          ctx.beginPath();
+          ctx.arc(ccx + Math.cos(a) * rr, ccy + Math.sin(a) * rr, skyW * 0.005, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
         ctx.save();
         ctx.translate(px(x), py(wireY(x) - 1));
         ctx.rotate(rot);
