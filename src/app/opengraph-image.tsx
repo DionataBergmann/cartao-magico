@@ -1,10 +1,11 @@
 import { ImageResponse } from "next/og";
+import { asJpeg } from "@/lib/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export const alt = "Cartão Mágico · Cartão de Natal com fotos da família";
 export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+export const contentType = "image/jpeg";
 
 export default async function Image() {
   const [nunito, script, gift] = await Promise.all([
@@ -22,7 +23,7 @@ export default async function Image() {
     s: 3 + Math.round(rand(i + 201) * 8),
   }));
 
-  return new ImageResponse(
+  const png = new ImageResponse(
     (
       <div
         style={{
@@ -60,4 +61,5 @@ export default async function Image() {
       ],
     },
   );
+  return asJpeg(png);
 }

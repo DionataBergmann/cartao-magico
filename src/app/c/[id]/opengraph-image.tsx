@@ -1,11 +1,12 @@
 import { ImageResponse } from "next/og";
+import { asJpeg } from "@/lib/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getCard, readPhoto } from "@/lib/storage";
 
-export const alt = "Cartão de Natal";
+export const alt = "Cartão Mágico";
 export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+export const contentType = "image/jpeg";
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -39,7 +40,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     s: 3 + Math.round(rand(i + 201) * 8),
   }));
 
-  return new ImageResponse(
+  const png = new ImageResponse(
     (
       <div
         style={{
@@ -127,4 +128,5 @@ export default async function Image({ params }: { params: Promise<{ id: string }
       ],
     },
   );
+  return asJpeg(png);
 }

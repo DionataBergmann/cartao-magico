@@ -66,7 +66,15 @@ export default function CardView({ from, to, message, photos, created, theme: th
     );
   const music = useRef<Music | null>(null);
 
-  useEffect(() => () => music.current?.stop(), []);
+  // prepara a música já ao abrir a página, pra tocar na hora do toque (necessário no iPhone)
+  useEffect(() => {
+    music.current ??= new Music(song);
+    void music.current.prepare();
+    return () => {
+      music.current?.stop();
+      music.current = null;
+    };
+  }, [song]);
 
   function openCard() {
     setOpen(true);
