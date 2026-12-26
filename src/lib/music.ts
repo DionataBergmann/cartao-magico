@@ -64,7 +64,6 @@ export const AULD_LANG_SYNE: Song = {
 };
 
 const VOLUME = 0.22;
-const SAMPLE_RATE = 22050;
 
 type AnyCtx = BaseAudioContext;
 
@@ -104,89 +103,45 @@ function scheduleSong(ctx: AnyCtx, dest: AudioNode, song: Song, t0: number): num
   return t;
 }
 
-function songLength(song: Song): number {
-  return song.melody.reduce((t, [, b]) => t + b * song.beat, 0);
-}
-
-/** Converte o áudio renderizado num arquivo WAV (16 bits, mono). */
-function toWav(buffer: AudioBuffer): Blob {
-  const data = buffer.getChannelData(0);
-  const bytes = new ArrayBuffer(44 + data.length * 2);
-  const v = new DataView(bytes);
-  const str = (o: number, t: string) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  str(0, "RIFF");
-  v.setUint32(4, 36 + data.length * 2, true);
-  str(8, "WAVE");
-  str(12, "fmt ");
-  v.setUint32(16, 16, true);
-  v.setUint16(20, 1, true);
-  v.setUint16(22, 1, true);
-  v.setUint32(24, buffer.sampleRate, true);
-  v.setUint32(28, buffer.sampleRate * 2, true);
-  v.setUint16(32, 2, true);
-  v.setUint16(34, 16, true);
-  str(36, "data");
-  v.setUint32(40, data.length * 2, true);
-  for (let i = 0; i < data.length; i++) {
-    const x = Math.max(-1, Math.min(1, data[i] * VOLUME * 1.8));
-    v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true);
-  }
-  return new Blob([bytes], { type: "audio/wav" });
-}
-
 /**
  * Toca a música em loop.
- * No iPhone, áudio gerado ao vivo (Web Audio) fica mudo com a chave de silêncio ligada e às vezes
- * nem começa. Por isso a música é pré-renderizada num arquivo WAV e tocada num <audio> comum,
- * que funciona como qualquer vídeo/música do navegador. Se o pré-render não estiver pronto,
- * cai no modo ao vivo.
+ * A música é um MP3 pronto (gerado por scripts/render-music.py) tocado num <audio> comum:
+ * no iPhone isso toca como qualquer música do navegador, inclusive com a chave de silêncio.
+ * Se o arquivo não tocar por algum motivo, cai no modo "ao vivo" com Web Audio.
  */
 export class Music {
   private audio: HTMLAudioElement | null = null;
-  private url: string | null = null;
   private live: { ctx: AudioContext; master: GainNode; timer: number; next: number } | null = null;
-  private muted = false;
 
-  constructor(private song: Song = JINGLE_BELLS) {}
+  constructor(
+    private song: Song = JINGLE_BELLS,
+    private src = song === AULD_LANG_SYNE ? "/musica/ano-novo.mp3" : "/musica/natal.mp3",
+  ) {}
 
-  /** Gera o arquivo de áudio em segundo plano (chamar assim que a página abre). */
-  async prepare() {
+  /** Já começa a baixar o arquivo (chamar assim que a página abre). */
+  prepare() {
     if (this.audio || typeof window === "undefined") return;
-    try {
-      const Offline =
-        window.OfflineAudioContext ||
-        (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
-      const len = songLength(this.song);
-      const ctx = new Offline(1, Math.ceil((len + 0.2) * SAMPLE_RATE), SAMPLE_RATE);
-      scheduleSong(ctx, ctx.destination, this.song, 0.05);
-      const rendered = await ctx.startRendering();
-      this.url = URL.createObjectURL(toWav(rendered));
-      const audio = new Audio(this.url);
-      audio.loop = true;
-      audio.preload = "auto";
-      audio.setAttribute("playsinline", "");
-      audio.muted = this.muted;
-      this.audio = audio;
-    } catch {
-      /* sem pré-render: usa o modo ao vivo */
-    }
+    const audio = new Audio(this.src);
+    audio.loop = true;
+    audio.preload = "auto";
+    audio.volume = 0.9;
+    audio.setAttribute("playsinline", "");
+    this.audio = audio;
   }
 
   /** Começa a tocar (chamar dentro do toque do usuário). Repetir só tira do mudo. */
   start() {
-    this.muted = false;
-    const nav = navigator as Navigator & { audioSession?: { type: string } };
-    if (nav.audioSession) nav.audioSession.type = "playback";
-    if (this.audio) {
-      this.audio.muted = false;
-      void this.audio.play().catch(() => this.startLive());
-      return;
-    }
-    this.startLive();
+    if (!this.audio) this.prepare();
+    const audio = this.audio!;
+    audio.muted = false;
+    if (!audio.paused) return;
+    void audio.play().catch(() => {
+      this.audio = null;
+      this.startLive();
+    });
   }
 
   setMuted(muted: boolean) {
-    this.muted = muted;
     if (this.audio) this.audio.muted = muted;
     if (this.live) {
       const g = this.live.master.gain;
@@ -199,9 +154,7 @@ export class Music {
 
   stop() {
     this.audio?.pause();
-    if (this.url) URL.revokeObjectURL(this.url);
     this.audio = null;
-    this.url = null;
     if (this.live) {
       window.clearInterval(this.live.timer);
       void this.live.ctx.close();
